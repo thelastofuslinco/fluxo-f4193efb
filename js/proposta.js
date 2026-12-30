@@ -6,7 +6,7 @@ var PROPOSTA = {
     ['Hospedagem', 'O servidor que deixa o sistema no ar, instalado no Brasil.'],
     ['Banco de dados e arquivos', 'Onde ficam alunos, matrículas, pagamentos e contratos. Até 50 GB, com as cópias de segurança.'],
     ['Cópia de segurança', 'Feita todos os dias e guardada por 30 dias.'],
-    ['E-mails do sistema', 'Recuperação de senha e avisos para a equipe, até 100 por dia.'],
+    ['E-mails do sistema', 'Recuperação de senha e avisos para a equipe. Uso médio previsto: 10 por dia. Limite: 100 por dia.'],
     ['Suporte', 'Ajuda com dúvidas de uso e correção de erros.'],
     ['Manutenção', 'Atualizações de segurança do sistema e do servidor.']
   ],
