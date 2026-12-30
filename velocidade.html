@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Teste de velocidade, Medida Exata Academia</title><link rel="icon" href="img/logo-fundo-claro.png"><link rel="stylesheet" href="css/estilo.css?v=3">
+<style>body{background:#fff}main{max-width:560px;margin:0 auto;padding:22px 18px 40px}h2{font-size:26px;line-height:1.15;margin-bottom:8px}fieldset{border:0;padding:0;margin:20px 0}legend{font-weight:700;margin-bottom:8px}.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.duo label{border:2px solid #000;border-radius:5px;min-height:52px;display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:700}.duo input{width:20px;height:20px;accent-color:#000}#ir,#copia{width:100%;min-height:54px}#res{margin:22px 0}#res:empty{display:none}#res p{border-left:8px solid #f1801a;padding:4px 0 4px 14px;margin-bottom:14px}#res b{display:block;font-size:34px;line-height:1.1}</style></head>
+<body><header class="barra"><h1>Teste de velocidade</h1></header><main>
+<h2>A internet da academia aguenta o sistema?</h2><p>Faça o teste dentro da academia, uma vez no Wi-Fi e outra no 4G. No 4G, desligue o Wi-Fi antes.</p>
+<fieldset><legend>Qual internet você está usando?</legend><div class="duo"><label><input type="radio" name="rede" value="Wi-Fi" checked>Wi-Fi</label><label><input type="radio" name="rede" value="4G">4G</label></div></fieldset>
+<button class="bt" id="ir" type="button">Começar o teste</button><div id="res" role="status" aria-live="polite"></div><button class="bt bt2" id="copia" type="button" hidden>Copiar o resultado</button></main>
+<script>
+/* Mede ida e volta até a Magalu Cloud. A resposta em si não importa, só o tempo. */
+var ALVOS = [['Magalu Nordeste', 'https://br-ne1.magaluobjects.com/'], ['Magalu Sudeste', 'https://br-se1.magaluobjects.com/']], N = 15, texto = '';
+var el = function (i) { return document.getElementById(i); };
+function um(u) { var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 8000), a = performance.now(); return fetch(u + '?t=' + Math.random(), { mode: 'no-cors', cache: 'no-store', credentials: 'omit', signal: c.signal }).then(function () { return performance.now() - a; }, function () { return null; }).finally(function () { clearTimeout(t); }); }
+async function medir(a) { var v = [], falhas = 0; for (var i = 0; i <= N; i++) { el('res').textContent = 'Medindo ' + a[0] + ', ' + i + ' de ' + N; var x = await um(a[1]); if (x == null) { if (++falhas > 3) break; } else if (i) v.push(x); } v.sort(function (p, q) { return p - q; }); return { nome: a[0], falhas: falhas, meio: v.length ? Math.round(v[v.length >> 1]) : null, pior: v.length ? Math.round(v[v.length - 1]) : null }; }
+el('ir').onclick = async function () {
+  var rede = document.querySelector('[name=rede]:checked').value; el('ir').disabled = true; el('copia').hidden = true;
+  var r = []; for (var i = 0; i < ALVOS.length; i++) r.push(await medir(ALVOS[i]));
+  el('res').innerHTML = r.map(function (x) { return '<p>' + x.nome + (x.meio == null ? '<b>Sem resposta</b>Confira a internet e tente de novo.' : '<b>' + x.meio + ' ms</b>' + (x.meio <= 100 ? 'Rápido.' : x.meio <= 250 ? 'Bom para usar.' : 'Lento, vale repetir em outro ponto da academia.') + ' Pior tempo: ' + x.pior + ' ms.' + (x.falhas ? ' Falhas: ' + x.falhas + '.' : '')) + '</p>'; }).join('');
+  texto = 'Teste de velocidade, ' + rede + ', ' + new Date().toLocaleString('pt-BR') + '\n' + r.map(function (x) { return x.nome + ': ' + (x.meio == null ? 'sem resposta' : x.meio + ' ms, pior ' + x.pior + ' ms, falhas ' + x.falhas); }).join('\n');
+  el('ir').disabled = false; el('ir').textContent = 'Testar de novo'; el('copia').hidden = false; el('copia').textContent = 'Copiar o resultado';
+};
+el('copia').onclick = function () { navigator.clipboard.writeText(texto).then(function () { el('copia').textContent = 'Copiado. Agora cole no WhatsApp'; }, function () { prompt('Copie o resultado:', texto); }); };
+</script></body></html>

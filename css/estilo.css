@@ -404,3 +404,25 @@ dialog { transform-origin: 0 0; } .destinos { display: grid; grid-template-colum
 
 /* coluna aberta passa por cima da área de perdidos enquanto o cartão está no ar */
 .funil section.aberta { position: relative; z-index: 1; }
+
+/* preços: a mesma tabela na caixa do mapa e na janela */
+.pr-valores { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 6px 0 18px; }
+.pr-valores p { background: var(--laranja); padding: 12px 18px 14px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
+.pr-valores span { flex: 1 0 100%; font-weight: 700; } .pr-valores b { font-size: 2.5em; line-height: 1.05; font-weight: 800; white-space: nowrap; } .pr-valores small { font-size: 1em; }
+.pr-tab { width: 100%; border-collapse: collapse; font-size: 1em; } .pr-tab caption { text-align: left; font-weight: 700; font-size: 1.12em; padding-bottom: 6px; }
+.pr-tab th, .pr-tab td { text-align: left; vertical-align: top; padding: 9px 14px 9px 0; border-bottom: 1px solid var(--cinza); }
+.pr-tab thead th { font-weight: 500; color: var(--texto2); border-bottom: 2px solid var(--preto); } .pr-tab tbody th { font-weight: 700; width: 25%; }
+.pr-tab .pr-forte > * { border-bottom: 2px solid var(--preto); } .pr-tab tr > td:nth-child(3) { font-weight: 700; width: 21%; }
+.pr-tab .pr-mes { font-weight: 400 !important; background: var(--neutro); padding: 12px 14px; border-bottom-color: var(--neutro); } .pr-mes b { font-size: 1.5em; display: block; }
+.pr-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; margin-top: 8px; } .pr-total td { font-weight: 700; font-size: 1.2em; white-space: nowrap; } .pr-total td:nth-child(3) { width: auto !important; }
+.pr-nota { margin-top: 10px; color: var(--texto2); } .pr-fora li { padding: 7px 0; border-bottom: 1px solid var(--cinza); } .pr-fora li:last-child { border: 0; }
+.pr-caixa { background: var(--branco); border: 6px solid var(--preto); border-radius: 10px; padding: 34px 44px 40px; font-size: 26px; line-height: 1.35; }
+.pr-caixa header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; } .pr-caixa h2 { font-size: max(48px, calc(15px / var(--z))); line-height: 1.1; } .pr-caixa h3 { font-size: 29px; margin: 18px 0 8px; }
+.pr-caixa .bt { font-size: 26px; padding: 14px 28px; } .pr-caixa .pr-valores p { padding: 20px 30px 24px; } .pr-caixa .pr-valores b { font-size: 112px; } .pr-caixa .pr-valores span, .pr-caixa .pr-valores small { font-size: 34px; }
+@media (max-width: 700px) {
+  dialog .pr-duas { grid-template-columns: 1fr; } dialog .pr-valores p { padding: 10px 12px; } dialog .pr-valores b { font-size: 1.9em; }
+  dialog .pr-tab:not(.pr-total), dialog .pr-tab:not(.pr-total) :is(tbody, tr, th, td, caption) { display: block; width: auto !important; } dialog .pr-tab:not(.pr-total) thead { display: none; }
+  dialog .pr-tab:not(.pr-total) tr { border-bottom: 1px solid var(--cinza); padding: 9px 0; } dialog .pr-tab:not(.pr-total) :is(tbody th, td) { border: 0; padding: 0; } dialog .pr-tab .pr-mes { padding: 10px 12px !important; margin: 8px 0 2px; } dialog .pr-mes b { display: inline; }
+  dialog .pr-tab:not(.pr-total) tr:has(.pr-mes) { display: flex; flex-direction: column; } dialog .pr-tab .pr-mes { order: -1; margin: 2px 0 14px; }
+  #abrePrecos { font-weight: 700; } #abreLista { display: none; }
+}

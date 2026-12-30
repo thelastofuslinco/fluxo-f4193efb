@@ -44,6 +44,7 @@ var App = (function () {
     }
     if (vinha && tela && passo < FLUXO.percurso.length) Mov.voar($('visor'), $('fluxo'), Mov.ret($('no-' + tela).querySelector('.mini')), false);
     tela = null; salvar();
+    if (h[0] === 'proposta') { history.replaceState(history.state, '', '#fluxo'); precos(); }
   }
   /* marca a entrada do histórico: ao recarregar ou voltar, a tela mostra o momento atual em vez de avançar a história */
   function marca() { try { history.replaceState({ visto: 1 }, ''); } catch (e) { } }
@@ -375,6 +376,10 @@ var App = (function () {
     });
     $('lista').innerHTML = h; $('fechaLista').onclick = function () { Mov.fechar($('lista')); }; Mov.abrir($('lista')); $('lista').scrollTop = 0;
   }
+  function precos() {
+    $('lista').innerHTML = '<div class="lista-topo"><h2 id="listaT">Quanto custa</h2><button type="button" class="fechar" id="fechaLista">' + ic('xis') + '<span>Fechar</span></button></div>' + PROPOSTA.html('h3');
+    $('fechaLista').onclick = function () { Mov.fechar($('lista')); }; Mov.abrir($('lista')); $('lista').scrollTop = 0;
+  }
   function verTudo() { if (innerWidth < 800) lista(); else Canvas.tudo(true); }
   function sairDoPercurso() { passo = -1; usar(); $('guia').hidden = true; $('convite').hidden = false; }
 
@@ -383,6 +388,7 @@ var App = (function () {
     $('zMenos').innerHTML = ic('menos'); $('zMais').innerHTML = ic('mais'); $('zTudo').innerHTML = '<span class="so-largo">' + ic('tudo') + 'Ver tudo</span><span class="so-estreito">' + ic('lista') + 'Ver lista</span>';
     $('modoPc').innerHTML = ic('tela') + '<span>Computador</span>'; $('modoCel').innerHTML = ic('celular') + '<span>Celular</span>'; $('comenta1').innerHTML = ic('conversa') + '<span>Comentar</span>';
     $('comecar').textContent = 'Começar o percurso, ' + FLUXO.percurso.length + ' passos';
+    $('abrePrecos').innerHTML = ic('etiqueta') + '<span>Preços</span>'; $('abrePrecos').onclick = precos; $('mundo').addEventListener('click', function (e) { if (e.target.closest('[data-precos]')) precos(); });
     $('abreLista').onclick = function () { lista(); }; $('recomecar1').onclick = ACOES.recomecar; $('comenta1').onclick = function () { comentar(tela); };
     $('zMenos').onclick = function () { Canvas.zoom(.75, null, null, true); }; $('zMais').onclick = function () { Canvas.zoom(1.34, null, null, true); }; $('zTudo').onclick = verTudo;
     $('comecar').onclick = function () { location.hash = 'percurso/1'; };

@@ -1,7 +1,7 @@
 /* Canvas: desenho, arrastar, zoom e foco. */
 var Canvas = (function () {
   var M = FLUXO.med, vp, mundo, cam = { x: 0, y: 0, z: .5 }, MIN = .14, MAX = 1.6, anim = 0, arrastou = false;
-  var LIM = { x0: -640, y0: -240, x1: 8.25 * M.X + M.W + 70, y1: 5 * M.Y + M.H + 130 };
+  var LIM = { x0: -640, y0: -240, x1: 8.25 * M.X + M.W + 70, y1: 5 * M.Y + M.H + 340 };
 
   function caminho(p, r) {
     var s = 'M' + p[0].join(' ');
@@ -50,6 +50,7 @@ var Canvas = (function () {
       h += '<a class="no" id="no-' + k + '" href="#tela/' + k + '" draggable="false" style="' + cx(t.c * M.X, t.l * M.Y, M.W, M.H) + '"><span class="no-nome">' + t.nome + '</span><span class="mini" inert aria-hidden="true"><span class="mini-dentro" data-mini="' + k + '"></span></span></a>';
     });
     h += '<div class="legenda" style="' + cx(5 * M.X, M.Y, M.W) + '"><h2>Como ler</h2><ul><li><i class="lg-fita"></i>Fita: o caminho principal, com o dia da história</li><li><i class="lg-linha"></i>Linha cheia: outro caminho da fase 1</li><li><i class="lg-ponto"></i>Linha tracejada: fica para depois</li></ul><p>O texto em cada seta é o evento que leva à próxima tela. Toque em uma tela para abrir.</p>' + legendaStatus() + '</div>';
+    h += '<section class="pr-caixa" aria-label="Preços" style="' + cx(6.45 * M.X - 40, 4 * M.Y - 96, 1.8 * M.X + M.W + 80) + '"><header><h2>Quanto custa</h2><button type="button" class="bt" data-precos>Abrir os preços</button></header>' + PROPOSTA.html('h3') + '</section>';
     mundo.innerHTML = h; eventos(); atualizar();
   }
 
