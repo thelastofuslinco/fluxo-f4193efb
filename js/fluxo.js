@@ -3,7 +3,8 @@ var FLUXO = (function () {
   function sempre() { return true; }
   function de(a, b) { return function (S) { return S.marco >= a && S.marco <= b && !(S.lead && S.lead.status === 'perdido'); }; }
   function apos(m) { return function (S) { return S.marco >= m; }; }
-  /* c e l: coluna e linha no canvas. marco: momento da história em que a tela aparece. ok: o estado atual serve? */
+  /* quem: 'bruna' é quem estiver usando o sistema; 'renata' e 'paulo' são passos só deles, e a tela avisa a troca.
+     c e l: coluna e linha no canvas. marco: momento da história em que a tela aparece. ok: o estado atual serve? */
   var telas = {
     hoje:        { nome: 'Hoje', mod: 'entrada', quem: 'bruna', menu: 'hoje', marco: 0, ok: sempre, c: 0, l: 0 },
     entrar:      { nome: 'Entrar no sistema', mod: 'entrada', quem: 'bruna', marco: 0, ok: sempre, c: 0, l: 1 },
@@ -22,10 +23,10 @@ var FLUXO = (function () {
     contrato:    { nome: 'Contrato assinado', mod: 'matricula', quem: 'bruna', menu: 'funil', marco: 5, ok: de(5, 5), c: 3, l: 2 },
     pagamento:   { nome: 'Pagamento e ativação', mod: 'matricula', quem: 'bruna', menu: 'funil', marco: 6, ok: de(6, 6), c: 2, l: 2 },
     aluno:       { nome: 'Ficha do aluno', mod: 'alunos', quem: 'bruna', menu: 'alunos', marco: 7, ok: function (S) { return S.marco >= 7; }, c: 1, l: 2 },
-    receber:     { nome: 'Registrar pagamento', mod: 'alunos', quem: 'carlos', menu: 'alunos', marco: 8, ok: apos(7), c: 0, l: 2 },
-    alunos:      { nome: 'Busca de alunos', mod: 'alunos', quem: 'carlos', menu: 'alunos', marco: 7, ok: function (S) { return S.marco >= 7; }, c: 0, l: 3 },
-    vencidas:    { nome: 'Parcelas vencidas', mod: 'atrasos', quem: 'paulo', menu: 'alunos', marco: 7, ok: sempre, c: 2, l: 3 },
-    atraso:      { nome: 'Ficha com débito', mod: 'atrasos', quem: 'paulo', menu: 'alunos', marco: 7, ok: sempre, c: 3, l: 3 },
+    receber:     { nome: 'Registrar pagamento', mod: 'alunos', quem: 'bruna', menu: 'alunos', marco: 8, ok: apos(7), c: 0, l: 2 },
+    alunos:      { nome: 'Busca de alunos', mod: 'alunos', quem: 'bruna', menu: 'alunos', marco: 7, ok: function (S) { return S.marco >= 7; }, c: 0, l: 3 },
+    vencidas:    { nome: 'Parcelas vencidas', mod: 'atrasos', quem: 'bruna', menu: 'alunos', marco: 7, ok: sempre, c: 2, l: 3 },
+    atraso:      { nome: 'Ficha com débito', mod: 'atrasos', quem: 'bruna', menu: 'alunos', marco: 7, ok: sempre, c: 3, l: 3 },
     renovacoes:  { nome: 'Avisos de vencimento', mod: 'renovacao', quem: 'bruna', menu: 'renovacoes', marco: 9, ok: function (S) { return S.marco >= 9 || !!S.mat && !!S.mat.cancelada; }, c: 0, l: 4 },
     renovar:     { nome: 'Renovar com o aceite', mod: 'renovacao', quem: 'bruna', menu: 'renovacoes', marco: 9, ok: function (S) { return S.marco >= 9 || !!S.mat && !!S.mat.cancelada; }, c: 1, l: 4 },
     garantia:    { nome: 'Garantia de preço', mod: 'renovacao', quem: 'renata', menu: 'renovacoes', marco: 9, ok: function (S) { return Hist.podeGarantir(S); }, c: 1, l: 5,
@@ -33,7 +34,7 @@ var FLUXO = (function () {
     naorenova:   { nome: 'Não quer renovar', mod: 'renovacao', quem: 'bruna', menu: 'renovacoes', marco: 9, ok: function (S) { return S.marco === 9 && !S.mat.cancelada && !Hist.venceu(S); }, c: 0, l: 5 },
     cancelar:    { nome: 'Pedido e motivo', mod: 'cancelamento', quem: 'bruna', menu: 'alunos', marco: 8, ok: apos(7), c: 2, l: 4 },
     decisao:     { nome: 'Decisão da gestora', mod: 'cancelamento', quem: 'renata', menu: 'alunos', marco: 8, ok: function (S) { return !!(S.cancel && S.mat); }, prep: function (S) { Hist.A.pedirCancelar(S, 'Falta de tempo'); }, c: 3, l: 4 },
-    planos:      { nome: 'Tabela de preços', mod: 'planos', quem: 'renata', menu: 'planos', marco: 0, ok: sempre, c: 4, l: 4 },
+    planos:      { nome: 'Tabela de preços', mod: 'planos', quem: 'bruna', menu: 'planos', marco: 0, ok: sempre, c: 4, l: 4 },
     pacote:      { nome: 'Preço e vezes por semana', mod: 'planos', quem: 'renata', menu: 'planos', marco: 0, ok: sempre, c: 5, l: 4 },
     whatsapp:    { nome: 'Mensagens automáticas', curto: 'WhatsApp', icone: 'conversa', mod: 'whatsapp', quem: 'bruna', c: 4, l: 1 },
     trancar:     { nome: 'Pedido e condições', curto: 'Trancar', icone: 'pausa', mod: 'trancamento', quem: 'bruna', c: 1, l: 3 },
@@ -42,7 +43,7 @@ var FLUXO = (function () {
     risco:       { nome: 'Quem pode sair', curto: 'Em risco', icone: 'alerta', mod: 'risco', quem: 'bruna', c: 8.25, l: 0 },
     turmas:      { nome: 'Lista de presença', curto: 'Turmas', icone: 'lista', mod: 'turmas', quem: 'bruna', c: 7.35, l: 0 },
     catraca:     { nome: 'Entradas do dia', curto: 'Catraca', icone: 'porta', mod: 'catraca', quem: 'bruna', c: 7.35, l: 1 },
-    painel:      { nome: 'Resultados do mês', curto: 'Painel', icone: 'grafico', mod: 'painel', quem: 'renata', c: 8.25, l: 1 },
+    painel:      { nome: 'Resultados do mês', curto: 'Painel', icone: 'grafico', menu: 'painel', mod: 'painel', quem: 'renata', c: 8.25, l: 1 },
     metas:       { nome: 'Andamento da equipe', curto: 'Metas', icone: 'grafico', mod: 'metas', quem: 'renata', c: 8.25, l: 2 },
     treino:      { nome: 'Exercícios e revisão', curto: 'Treino', icone: 'papel', mod: 'treino', quem: 'bruna', c: 7.35, l: 3 },
     area:        { nome: 'O aluno no celular', curto: 'Área do aluno', icone: 'celular', mod: 'area', quem: 'bruna', c: 8.25, l: 3 },
@@ -143,7 +144,7 @@ var FLUXO = (function () {
     { de: 'responsavel', para: 'contrato', texto: 'Responsável informado', p: [[px('responsavel', .6), py('responsavel')], [px('responsavel', .6), base('cadastro')]], r: [px('cadastro', .6) + 18, base('cadastro') + 120, 170], acao: 'responsavel' },
     { de: 'pagamento', para: 'vencidas', texto: 'A parcela venceu sem pagamento', p: [[px('pagamento'), baseZ('pagamento')], [px('pagamento'), topoZ('vencidas')]], r: [px('pagamento') + 18, baseZ('pagamento') + 58, 210] },
     { de: 'vencidas', para: 'atraso', texto: 'Mais de ' + DADOS.regras.tolerancia + ' dias: inadimplente', p: [[px('vencidas', 1), 3 * Y + eixo], [px('atraso', 0), 3 * Y + eixo]], r: [2 * X + W + 160, 3 * Y + eixo - 12, 220, 'cb'] },
-    { de: 'atraso', para: 'atraso', texto: 'Pagou: volta a ativo', p: laco('atraso', .6, .85, 1), r: [px('atraso', .85) + 14, baseZ('atraso') + 16, 230], acao: 'quitar', se: function (S) { return !S.quitou.bento; } },
+    { de: 'atraso', para: 'atraso', texto: 'Pagou: volta a ativo', p: laco('atraso', .6, .85, 1), r: [px('atraso', .85) + 14, baseZ('atraso') + 16, 230], acao: 'quitar', se: function (S) { return Hist.aluno(S, S.dev).atraso > 0; } },
     { de: 'aluno', para: 'trancar', fase: 2, texto: 'Aluno pediu para pausar', p: [[px('aluno', .2), baseZ('aluno')], [px('aluno', .2), topoZ('trancar')]], r: [px('aluno', .2) + 14, baseZ('aluno') + 12, 130], se: ativa },
     { de: 'trancar', para: 'aluno', fase: 2, texto: 'Fim do prazo: volta e cobra sozinho', p: [[px('aluno', .55), topoZ('trancar')], [px('aluno', .55), baseZ('aluno')]], r: [px('aluno', .55) + 14, baseZ('aluno') + 72, 190], acao: 'destrancar', arg: 'prazo', se: function (S) { return !!S.tranca && !S.tranca.fim; } },
     { de: 'alunos', para: 'receber', texto: 'Recepção achou a aluna pelo nome', p: [[px('alunos'), py('alunos')], [px('alunos'), base('receber')]], r: [px('alunos') + 18, base('receber') + 120, 200], se: apos(7) },
@@ -186,7 +187,7 @@ var FLUXO = (function () {
     { tela: 'contrato', titulo: 'Contrato assinado', quem: 'Marina assina, Bruna anexa', acontece: 'Marina assina no papel e Bruna envia a foto.', sozinho: 'Preenche o contrato com os dados do plano e guarda o arquivo na ficha.' },
     { tela: 'pagamento', titulo: 'A primeira parcela', quem: 'Marina paga, Bruna registra', acontece: function (S) { return 'Marina paga ' + R.dinheiro(Hist.contrato(S).valor) + ' no Pix. Ela também poderia combinar outra data.'; }, sozinho: 'Ativa a matrícula e leva Marina para a última etapa da lista.' },
     { tela: 'aluno', titulo: 'Marina é aluna', quem: 'Bruna, responsável por Marina', acontece: 'Plano, parcelas, contrato e conversas ficam em uma ficha só.', sozinho: 'Calcula a situação: ativa, inadimplente, trancada e assim por diante. Ninguém muda à mão.' },
-    { tela: 'receber', titulo: 'A segunda parcela', quem: 'Carlos, outro atendente', acontece: 'Bruna está de folga. Carlos busca Marina pelo nome e recebe o pagamento.', sozinho: function () { return 'Dá baixa na parcela. Se ela vencesse há mais de ' + DADOS.regras.tolerancia + ' dias, Marina apareceria como inadimplente.'; } },
+    { tela: 'receber', titulo: 'A segunda parcela', quem: 'Bruna, atendente', acontece: 'Marina volta ao balcão. Bruna acha o nome dela já na tela Hoje e recebe. Se Bruna estivesse de folga, Carlos poderia receber.', sozinho: function () { return 'Dá baixa na parcela, no nome de quem recebeu. Se ela vencesse há mais de ' + DADOS.regras.tolerancia + ' dias, Marina apareceria como inadimplente.'; } },
     { tela: 'renovacoes', titulo: 'O plano está acabando', quem: 'O sistema avisa Bruna', acontece: function (S) { return 'O plano termina em ' + R.data(S.mat.termino) + '. Bruna recebe a tarefa de falar com Marina.'; }, sozinho: function (S) { return 'Confere os vencimentos todos os dias e avisa ' + (S.mat.periodo === 'flex' ? '5 dias antes e no dia.' : '30, 15 e 5 dias antes e no dia.'); } },
     { tela: 'renovar', titulo: 'Marina decide ficar', quem: 'Marina aceita, Bruna renova', acontece: function (S) { return 'O novo período começa em ' + R.data(R.dias(S.mat.termino, 1)) + ', sem perder nenhum dia pago.'; }, sozinho: 'Cria a nova matrícula e guarda a anterior. Se o preço da tabela tiver subido, a gestora pode manter o valor por 6 meses. Nunca renova sem o aceite do aluno.' }
   ];

@@ -7,7 +7,7 @@
 <title>Fluxo do sistema, Medida Exata Academia</title>
 <meta name="description" content="Protótipo visual do sistema da Medida Exata Academia, com dados fictícios.">
 <link rel="icon" href="img/logo-fundo-claro.png">
-<link rel="stylesheet" href="css/estilo.css">
+<link rel="stylesheet" href="css/estilo.css?v=2">
 </head>
 <body>
 <noscript><p>Para ver o protótipo, ative o JavaScript do navegador.</p></noscript>
@@ -15,6 +15,7 @@
 <div id="fluxo">
   <header class="barra">
     <h1>Fluxo do sistema <small>Protótipo, dados fictícios</small></h1>
+    <button type="button" class="bb pausa" id="pausa1" data-pausa></button>
     <button type="button" class="bb" id="abreLista"></button>
     <button type="button" class="bb" id="recomecar1"></button>
   </header>
@@ -42,6 +43,7 @@
       <button type="button" class="bb" id="modoPc" aria-pressed="true"></button>
       <button type="button" class="bb" id="modoCel" aria-pressed="false"></button>
     </div>
+    <button type="button" class="bb pausa" id="pausa2" data-pausa></button>
     <button type="button" class="bb" id="comenta1"></button>
   </header>
   <div class="visor-corpo">
@@ -54,11 +56,12 @@
 <dialog id="caixa" aria-labelledby="caixaT"></dialog>
 <div id="recado" role="status" aria-live="polite"></div>
 
-<script src="js/dados.js"></script>
-<script src="js/estado.js"></script>
-<script src="js/fluxo.js"></script>
-<script src="js/telas.js"></script>
-<script src="js/canvas.js"></script>
-<script src="js/app.js"></script>
+<script src="js/dados.js?v=2"></script>
+<script src="js/estado.js?v=2"></script>
+<script src="js/fluxo.js?v=2"></script>
+<script src="js/movimento.js?v=2"></script>
+<script src="js/telas.js?v=2"></script>
+<script src="js/canvas.js?v=2"></script>
+<script src="js/app.js?v=2"></script>
 </body>
 </html>

@@ -51,6 +51,22 @@ var DADOS = {
     cancelamento: ['Preço', 'Mudança de endereço', 'Falta de tempo', 'Motivo pessoal', 'Insatisfação com o atendimento', 'Insatisfação com a estrutura', 'Outro'],
     trancamento: ['Viagem', 'Trabalho ou estudo', 'Motivo pessoal', 'Outro']
   },
+  /* Cores de status. Este é o único lugar que diz o que é bom, médio, ruim ou neutro.
+     O laranja fica para a marca e para as ações, nunca para status. */
+  niveis: {
+    bom:    { icone: 'certo',   cor: 'Verde',    nome: 'está bem' },
+    medio:  { icone: 'relogio', cor: 'Amarelo',  nome: 'pede atenção' },
+    ruim:   { icone: 'exclama', cor: 'Vermelho', nome: 'resolver logo' },
+    neutro: { icone: 'menos',   cor: 'Cinza',    nome: 'sem urgência' }
+  },
+  status: {
+    ativo: 'bom', pago: 'bom', compareceu: 'bom', renovou: 'bom', presente: 'bom', matricula: 'bom', liberado: 'bom', emitido: 'bom', tranquilo: 'bom', decidido: 'bom',
+    agendado: 'medio', trancado: 'medio', venceDepois: 'medio', venceEmBreve: 'medio', venceHoje: 'medio', parado: 'medio', aguardando: 'medio', semResponsavel: 'medio', riscoMedio: 'medio', quaseCheia: 'medio', abaixoDaMeta: 'medio',
+    inadimplente: 'ruim', debito: 'ruim', vencido: 'ruim', cancelado: 'ruim', perdido: 'ruim', faltou: 'ruim', riscoAlto: 'ruim', recusado: 'ruim', longeDaMeta: 'ruim',
+    inativo: 'neutro', aVencer: 'neutro', novo: 'neutro', informacao: 'neutro'
+  },
+  metaExemplo: { bom: 35, medio: 20 },   /* exemplo: de cada 100 interessados, quantos viram alunos */
+
   origens: ['Instagram', 'Indicação', 'Site', 'WhatsApp', 'Passou na porta', 'Outra'],
   pagamentos: ['Pix', 'Dinheiro', 'Cartão de débito', 'Cartão de crédito'],
   etapas: { novo: 'Novo contato', atendimento: 'Atendimento', visita: 'Visita agendada', aula: 'Aula experimental', negociacao: 'Negociação', matricula: 'Matrícula' },
@@ -72,28 +88,28 @@ var DADOS = {
 
   interessados: [
     { id: 'jonas', nome: 'Jonas Melo', etapa: 'novo', dono: null, sem: 0, tarefa: true, nota: 'Chegou pelo site' },
-    { nome: 'Lívia Prado',   etapa: 'atendimento', dono: 'bruna',  sem: 3, tarefa: false, nota: 'Quer natação à noite' },
-    { nome: 'Otávio Reis',   etapa: 'atendimento', dono: 'bruna',  sem: 0, nota: 'Retorno marcado' },
-    { id: 'celia', nome: 'Célia Nunes',   etapa: 'visita',      dono: 'bruna',  sem: 0, nota: 'Visita às 9h' },
-    { nome: 'Rafael Lins',   etapa: 'aula',        dono: 'bruna',  sem: 0, nota: 'Coletiva, 19h' },
-    { nome: 'Dora Teles',    etapa: 'negociacao',  dono: 'bruna',  sem: 1, nota: 'Hidroginástica Plus' },
-    { nome: 'Igor Sena',     etapa: 'matricula',   dono: 'bruna',  sem: 0, nota: 'Musculação Flex' }
+    { id: 'livia', nome: 'Lívia Prado',   etapa: 'atendimento', dono: 'bruna',  sem: 3, tarefa: false, nota: 'Quer natação à noite' },
+    { id: 'otavio', nome: 'Otávio Reis',   etapa: 'atendimento', dono: 'bruna',  sem: 0, nota: 'Retorno marcado' },
+    { id: 'celia', nome: 'Célia Nunes',   etapa: 'visita',      dono: 'bruna',  sem: 0, visita: { hora: '09:00' } },
+    { id: 'rafael', nome: 'Rafael Lins',   etapa: 'aula',        dono: 'bruna',  sem: 0, visita: { hora: '19:00', confirmada: true } },
+    { id: 'dora', nome: 'Dora Teles',    etapa: 'negociacao',  dono: 'bruna',  sem: 1, nota: 'Hidroginástica Plus' },
+    { id: 'igor', nome: 'Igor Sena',     etapa: 'matricula',   dono: 'bruna',  sem: 0, nota: 'Musculação Flex' }
   ],
 
-  transferido: { nome: 'Diego Ramos', etapa: 'atendimento', dono: 'bruna', sem: 0, tarefa: true, nota: 'Veio de Carlos' },
+  transferido: { id: 'diego', nome: 'Diego Ramos', etapa: 'atendimento', dono: 'bruna', sem: 0, tarefa: true, nota: 'Veio de Carlos' },
 
   /* termino: dias a partir de hoje; atraso: dias da parcela vencida mais antiga */
   alunos: [
-    { nome: 'Sérgio Bastos',  pacote: 'musc',       periodo: 'flex',    termino: 0,   dono: 'bruna' },
-    { nome: 'Helena Couto',   pacote: 'hidro',      periodo: 'premium', termino: 15,  dono: 'bruna' },
-    { nome: 'Tiago Moura',    pacote: 'nat2',       periodo: 'plus',    termino: 30,  dono: 'carlos' },
-    { nome: 'Alice Freire',   pacote: 'musc',       periodo: 'plus',    termino: -3,  dono: 'bruna' },
-    { nome: 'Bento Farias',   pacote: 'completo',   periodo: 'premium', termino: 120, atraso: 9, id: 'bento', telefone: '(82) 90000-0404', dono: 'carlos' },
-    { nome: 'Nina Rocha',     pacote: 'muscColNat', periodo: 'premium', termino: 200, trancada: true, dono: 'bruna' },
-    { nome: 'Vítor Paes',     pacote: 'nat4',       periodo: 'plus',    inicio: 6,    dono: 'bruna' },
-    { nome: 'Joana Brito',    pacote: 'musc',       periodo: 'flex',    termino: -20, dono: 'carlos' },
-    { nome: 'Mauro Leal',     pacote: 'muscCol',    periodo: 'plus',    termino: 60, cancelada: true, atraso: 34, dono: 'bruna' },
-    { nome: 'Lucas Prado',    pacote: 'karate',     periodo: 'flex',    termino: 12,  dono: 'carlos' }
+    { id: 'sergio', nome: 'Sérgio Bastos',  pacote: 'musc',       periodo: 'flex',    termino: 0,   dono: 'bruna' },
+    { id: 'helena', nome: 'Helena Couto',   pacote: 'hidro',      periodo: 'premium', termino: 15,  dono: 'bruna' },
+    { id: 'tiago', nome: 'Tiago Moura',    pacote: 'nat2',       periodo: 'plus',    termino: 30,  dono: 'carlos' },
+    { id: 'alice', nome: 'Alice Freire',   pacote: 'musc',       periodo: 'plus',    termino: -3,  dono: 'bruna' },
+    { id: 'bento', nome: 'Bento Farias',   pacote: 'completo',   periodo: 'premium', termino: 120, atraso: 9, telefone: '(82) 90000-0404', dono: 'carlos' },
+    { id: 'nina', nome: 'Nina Rocha',     pacote: 'muscColNat', periodo: 'premium', termino: 200, trancada: true, dono: 'bruna' },
+    { id: 'vitor', nome: 'Vítor Paes',     pacote: 'nat4',       periodo: 'plus',    inicio: 6,    dono: 'bruna' },
+    { id: 'joana', nome: 'Joana Brito',    pacote: 'musc',       periodo: 'flex',    termino: -20, dono: 'carlos' },
+    { id: 'mauro', nome: 'Mauro Leal',     pacote: 'muscCol',    periodo: 'plus',    termino: 60, cancelada: true, atraso: 34, telefone: '(82) 90000-0505', dono: 'bruna' },
+    { id: 'lucas', nome: 'Lucas Prado',    pacote: 'karate',     periodo: 'flex',    termino: 12,  dono: 'carlos' }
   ],
 
   /* Números inventados para o painel. Conversão e valor médio são calculados na tela. */
@@ -119,6 +135,8 @@ var R = (function () {
   function semana(a) { return ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][d(a).getUTCDay()]; }
   function Semana(a) { var s = semana(a); return s.charAt(0).toUpperCase() + s.slice(1); }
   function util(a, n) { var x = a; while (n > 0) { x = dias(x, 1); var w = d(x).getUTCDay(); if (w && w < 6) n--; } return x; }
+  /* a academia não marca nada para domingo: passa para segunda */
+  function daqui(a, n) { var x = dias(a, n); return d(x).getUTCDay() === 0 ? dias(x, 1) : x; }
   function digitos(t) { var x = String(t).replace(/\D/g, ''); return x.length > 11 && x.slice(0, 2) === '55' ? x.slice(2) : x; }
   function dinheiro(v) {
     if (v === null || v === undefined) return 'Sem preço';
@@ -163,6 +181,6 @@ var R = (function () {
     return s.charAt(0).toUpperCase() + s.slice(1);
   }
   function plano(p) { return DADOS.pacotes[p.pacote].nome + ', ' + DADOS.periodos[p.periodo].nome; }
-  return { util: util, digitos: digitos, dias: dias, meses: meses, entre: entre, curta: curta, data: data, semana: semana, Semana: Semana, dinheiro: dinheiro, termino: termino,
+  return { util: util, daqui: daqui, digitos: digitos, dias: dias, meses: meses, entre: entre, curta: curta, data: data, semana: semana, Semana: Semana, dinheiro: dinheiro, termino: termino,
     idade: idade, contrato: contrato, situacao: situacao, avisosDe: avisosDe, limite: limite, inclui: inclui, plano: plano };
 })();

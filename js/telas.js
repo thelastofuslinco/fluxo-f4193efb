@@ -15,6 +15,9 @@ var ICONES = {
   pausa: '<path d="M9 6v12M15 6v12"/>',
   xis: '<path d="M6 6l12 12M18 6L6 18"/>',
   menos: '<path d="M5 12h14"/>',
+  exclama: '<path d="M12 5v8.500M12 18.500h.01"/>',
+  tocar: '<path d="M8 5l11 7-11 7z"/>',
+  mover: '<path d="M12 4v16M4 12h16M9 7l3-3 3 3M9 17l3 3 3-3M7 9l-3 3 3 3M17 9l3 3-3 3"/>',
   mais: '<path d="M12 5v14M5 12h14"/>',
   dinheiro: '<path d="M3 7h18v10H3z"/><circle cx="12" cy="12" r="2.500"/>',
   papel: '<path d="M6 3h8l4 4v14H6zM9 12h6M9 16h6"/>',
@@ -31,11 +34,32 @@ var ICONES = {
 };
 function ic(n) { return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">' + ICONES[n] + '</svg>'; }
 
-var SIT = { ativo: ['certo', 'Ativo'], agendado: ['agenda', 'Agendado'], trancado: ['pausa', 'Trancado'], inativo: ['menos', 'Inativo'], cancelado: ['xis', 'Cancelado'], inadimplente: ['alerta', 'Inadimplente'] };
-function sit(a) {
-  var r = R.situacao(a), k = SIT[r.s];
-  return '<span class="sit sit-' + r.s + '">' + ic(k[0]) + k[1] + '</span>' + (r.debito ? ' <span class="sit sit-debito">' + ic('dinheiro') + 'Débito em aberto</span>' : '');
+/* status: cor, símbolo e texto juntos. O nível vem do mapa em dados.js */
+function nivel(k) { return DADOS.status[k] || 'neutro'; }
+var REFORCO = { venceHoje: ' forte', venceDepois: ' leve' };
+function st(k, texto) { var n = nivel(k); return '<span class="sit st st-' + n + (REFORCO[k] || '') + '"><i class="disco" aria-hidden="true">' + ic(DADOS.niveis[n].icone) + '</i>' + texto + '</span>'; }
+/* recebe a situação pronta, calculada em estado.js */
+function stx(x) { return st(x.k, x.t); }
+function sit(a) { return Hist.sitAluno(a).map(stx).join(' '); }
+/* quem está usando: os passos da gestora e do financeiro são deles; o resto é de quem estiver no sistema */
+function quemUsa(id, S) { var q = FLUXO.telas[id].quem; return q === 'bruna' ? S.quem : q; }
+function papel(k) { return DADOS.equipe[k].nome + ', ' + DADOS.equipe[k].papel.toLowerCase(); }
+/* onde a ficha da pessoa abre */
+function nomeAluno(a) { var abre = a.marina ? 'aluno' : a.atraso > 0 || a.id === 'bento' ? 'atraso' : ''; return '<span class="pessoa">' + av(a.nome) + (abre ? '<button type="button" class="link" data-acao="ficha" data-arg="' + a.id + '">' + esc(a.nome) + '</button>' : '<span>' + esc(a.nome) + '</span>') + '</span>'; }
+function achar(S, q) { var sem = function (t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }; return Hist.alunos(S).filter(function (a) { return sem(a.nome).indexOf(sem(q).trim()) >= 0; }); }
+function legendaStatus() { return '<p class="legenda-st"><span class="so-leitor">Cores: </span>' + Object.keys(DADOS.niveis).map(function (n) { var x = DADOS.niveis[n]; return '<span class="lst st-' + n + '"><i class="disco" aria-hidden="true">' + ic(x.icone) + '</i>' + x.cor + ', ' + x.nome + '</span>'; }).join('') + '</p>'; }
+/* redondos: avatar, medalhão. Cada um balança em um ritmo próprio */
+function fase(t) { var n = 0; for (var i = 0; i < t.length; i++) n = (n * 31 + t.charCodeAt(i)) % 97; return ' style="--f:-' + (n / 97 * 5).toFixed(2) + 's;--r:' + (4.2 + n % 7 * .3).toFixed(1) + 's"'; }
+function av(nome, cls) { var p = String(nome).trim().split(/\s+/); return '<span class="av balanca ' + (cls || '') + '" aria-hidden="true"' + fase(nome) + '>' + esc(p[0].charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase() + '</span>'; }
+/* contador: o leitor de tela recebe só o valor final, que também reserva a largura */
+function num(v, f) { var t = Mov.formata(v, f, v); return '<span class="num"><span class="num-fim">' + t + '</span><span class="num-vivo" aria-hidden="true" data-conta="' + v + '" data-fmt="' + (f || 'int') + '">' + t + '</span></span>'; }
+function medalha(v, k, rot, tela, f) {
+  var n = nivel(k), d = '<span class="medalhao balanca"' + fase(rot) + '>' + num(v, f) + '</span><span class="med-rot"><i class="disco" aria-hidden="true">' + ic(DADOS.niveis[n].icone) + '</i>' + rot + '</span>';
+  return tela ? '<button type="button" class="medalha st-' + n + '" data-acao="ir" data-arg="' + tela + '">' + d + '</button>' : '<div class="medalha st-' + n + '">' + d + '</div>';
 }
+/* painel com o que importa agora e a ação principal da tela */
+function foco(titulo, valor, texto, botao, k, rot) { return '<section class="foco"><div><h2>' + titulo + '</h2>' + (valor ? '<p class="valor">' + valor + '</p>' : '') + '<p>' + texto + '</p>' + (k ? st(k, rot) : '') + '</div>' + (botao || '') + '</section>'; }
+function mais(rot, corpo) { return '<details class="mais"><summary>' + ic('adiante') + rot + '</summary><div>' + corpo + '</div></details>'; }
 function bt(texto, acao, arg, tipo) { return '<button type="button" class="bt ' + (tipo || '') + '" data-acao="' + acao + '"' + (arg != null ? ' data-arg="' + esc(arg) + '"' : '') + '>' + texto + '</button>'; }
 function irPara(texto, tela, tipo) { return bt(texto, 'ir', tela, tipo == null ? 'bt2' : tipo); }
 function v(S, k, pad) { return S.f[k] != null ? S.f[k] : pad; }
@@ -55,8 +79,9 @@ function radios(S, titulo, k, ops, pad) {
     return '<label class="op"><input type="radio" name="' + k + '" data-f="' + k + '" data-r value="' + esc(val) + '"' + (String(at) === String(val) ? ' checked' : '') + '><span>' + t + '</span></label>';
   }).join('') + '</fieldset>';
 }
-function aviso(t, icone) { return '<p class="aviso">' + ic(icone || 'alerta') + '<span>' + t + '</span></p>'; }
-function erro(S) { return S.erro ? '<p class="erro" role="alert">' + ic('alerta') + '<span>' + S.erro + '</span></p>' : ''; }
+var AVISO = { certo: 'bom', relogio: 'medio', alerta: 'medio', agenda: 'medio', xis: 'ruim' };
+function aviso(t, icone) { var n = AVISO[icone || 'alerta'] || 'neutro'; return '<p class="aviso st-' + n + '"><i class="disco" aria-hidden="true">' + ic(DADOS.niveis[n].icone) + '</i><span>' + t + '</span></p>'; }
+function erro(S) { return S.erro ? '<p class="erro" role="alert">' + ic('exclama') + '<span>' + S.erro + '</span></p>' : ''; }
 function topo(t, sub, dir) { return '<header class="topo"><div><h1>' + t + '</h1>' + (sub ? '<p>' + sub + '</p>' : '') + '</div>' + (dir ? '<div class="acoes">' + dir + '</div>' : '') + '</header>'; }
 function fatos(l) { return '<dl class="fatos">' + l.map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + x[1] + '</dd></div>'; }).join('') + '</dl>'; }
 function tabela(cab, lin, cls) {
@@ -68,7 +93,7 @@ function motivoOps(lista) { return lista.map(function (m) { return [m, m]; }); }
 
 function passosMat(n) {
   var l = ['Plano', 'Cadastro', 'Contrato', 'Pagamento'];
-  return '<ol class="passos" aria-label="Etapas da matrícula">' + l.map(function (t, i) { return '<li' + (i === n ? ' aria-current="step"' : '') + (i < n ? ' class="feito"' : '') + '>' + (i < n ? ic('certo') : '<b>' + (i + 1) + '</b>') + t + '</li>'; }).join('') + '</ol>';
+  return '<ol class="passos" aria-label="Etapas da matrícula">' + l.map(function (t, i) { return '<li' + (i === n ? ' aria-current="step"' : '') + (i < n ? ' class="feito' + (i === n - 1 ? ' ultimo' : '') + '"' : '') + '>' + (i < n ? ic('certo') : '<b>' + (i + 1) + '</b>') + t + '</li>'; }).join('') + '</ol>';
 }
 var LIMITE_EX = 'Exemplo: ' + DADOS.regras.descontoMaximo + '%. A academia define por plano.';
 var GARANTIA_TXT = 'No Plus e no Premium, quem renova mantém o valor que paga por 6 meses. Vale uma vez, para o mesmo pacote, renovando até ' + DADOS.regras.inativoDias + ' dias após o término. Condições a confirmar com a academia.';
@@ -76,7 +101,7 @@ var PERMANENCIA = ['Conversa com o professor', 'Mudança de horário', 'Troca de
 function resumoPlano(c) {
   var per = DADOS.periodos[c.periodo];
   return fatos([['Plano', R.plano(c)]].concat(c.limites ? [['Vezes por semana', R.inclui(c.limites)]] : [], [['Início', R.data(c.inicio)], ['Término', R.data(c.termino)],
-    ['Parcelas', c.semPreco ? per.parcelas + ' de R$\u00a00, já quitadas' : per.parcelas + ' de ' + R.dinheiro(c.valor)], ['Total do contrato', R.dinheiro(c.total)]]));
+    ['Parcelas', c.semPreco ? per.parcelas + ' de R$\u00a00, já quitadas' : per.parcelas + ' de ' + R.dinheiro(c.valor)], ['Total do contrato', num(c.total, 'rs')]]));
 }
 
 var TELAS = {
@@ -87,34 +112,43 @@ var TELAS = {
   },
 
   hoje: function (S) {
-    var tarefas = [], n = esc(Hist.nome1(S)), marina = Hist.marinaAluna(S), aberta = S.lead && S.lead.status === 'aberto', L = S.lead, cel = Hist.visitaCelia(S);
-    if (S.marco === 0) tarefas.push(['conversa', 'Pessoa nova no balcão', 'Quer saber dos planos', irPara('Cadastrar', 'novo', '')]);
-    if (aberta && L.retorno) tarefas.push(['relogio', 'Ligar para ' + n, 'Retorno marcado para ' + R.curta(L.retorno.dia) + ' às ' + L.retorno.hora, irPara('Abrir', 'interessado', '')]);
-    else if (aberta && S.marco === 1) tarefas.push(['conversa', 'Dar o primeiro retorno para ' + n, 'Em até 2 horas de funcionamento', irPara('Abrir', 'interessado', '')]);
-    else if (aberta && S.marco >= 3 && S.marco < 7) tarefas.push(['etiqueta', 'Concluir a matrícula de ' + n, 'Retorno em até 2 dias', irPara('Continuar', ['proposta', 'cadastro', 'contrato', 'pagamento'][S.marco - 3], '')]);
-    if (aberta && S.marco === 2) tarefas.push(['agenda', L.aula.tipo + ' de ' + n, R.Semana(L.aula.dia) + ', ' + R.curta(L.aula.dia) + ' às ' + L.aula.hora, irPara('Abrir', 'visita', '')]);
-    if (S.marco === 9 && !marina.cancelada && !S.naoRenova && !Hist.venceu(S)) tarefas.push(['renovar', 'Falar com ' + n + ' sobre a renovação', S.semResposta ? 'Ainda não respondeu, tentar de novo' : 'Faltam ' + marina.terminoEm + ' dias para vencer', irPara('Renovar', 'renovar', '')]);
-    tarefas.push(['relogio', 'Retomar a conversa com Lívia', 'Parada há 3 dias, sem próxima tarefa', irPara('Ver na lista', 'funil')]);
-    tarefas.push(['agenda', 'Confirmar a visita de Célia', R.Semana(cel) + ', ' + R.curta(cel) + ' às 9h', irPara('Ver agenda', 'agenda')]);
-    tarefas.push(['renovar', 'Falar com Sérgio sobre a renovação', 'O plano mensal vence hoje', irPara('Ver avisos', 'renovacoes')]);
-    var perto = Hist.alunos(S).filter(function (a) { return !a.renovada && !a.cancelada && !a.trancada && a.inicioEm <= 0 && R.avisosDe(a.periodo).indexOf(a.terminoEm) >= 0; }).length, sem = Hist.interessados(S).filter(function (x) { return !x.dono; }).length;
-    return topo('Bom dia, Bruna', R.Semana(S.hoje) + ', ' + R.data(S.hoje), irPara(ic('mais') + 'Novo interessado', 'novo', '')) +
-      '<div class="dupla"><section><h2>Suas tarefas de hoje</h2><ul class="linhas">' + tarefas.map(function (t) { return '<li>' + ic(t[0]) + '<div><b>' + t[1] + '</b><span>' + t[2] + '</span></div>' + t[3] + '</li>'; }).join('') + '</ul></section>' +
-      '<section class="lateral"><h2>Precisa de atenção</h2><ul class="alertas"><li><b>1</b><span>interessada parada há ' + DADOS.regras.paradoDias + ' dias ou mais, sem tarefa marcada</span></li><li><b>' + perto + '</b><span>planos com aviso de vencimento hoje</span></li><li><b>' + sem + '</b><span>interessado sem responsável</span></li></ul></section></div>';
+    var tarefas = [], n = esc(Hist.nome1(S)), marina = Hist.marinaAluna(S), L = S.lead, aberta = L && L.status === 'aberto', l = Hist.interessados(S), gestora = S.quem === 'renata', eu = DADOS.equipe[S.quem].nome;
+    function t(quem, titulo, texto, s, botao, acao, arg) { tarefas.push({ quem: quem, titulo: titulo, texto: texto, s: s, botao: botao, acao: acao, arg: arg }); }
+    if (gestora) {
+      if (S.cancel && !S.cancel.fim) t(S.pessoa.nome, 'Decidir o cancelamento de ' + n, 'Pedido de ' + R.curta(S.cancel.dia) + ', motivo: ' + esc(S.cancel.motivo.toLowerCase()), { k: 'aguardando', t: 'Aguardando' }, 'Decidir', 'ir', 'decisao');
+      if (l.some(function (x) { return !x.dono; })) t('Jonas Melo', 'Definir quem atende Jonas', 'Chegou pelo site', { k: 'semResponsavel', t: 'Sem responsável' }, 'Definir', 'ir', 'distribuir');
+    } else {
+      if (S.marco === 0) t('?', 'Pessoa nova no balcão', 'Quer saber dos planos', { k: 'aguardando', t: 'Esperando agora' }, 'Cadastrar', 'ir', 'novo');
+      if (aberta && L.retorno) t(S.pessoa.nome, 'Ligar para ' + n, R.curta(L.retorno.dia) + ' às ' + L.retorno.hora, { k: 'agendado', t: 'Retorno marcado' }, 'Abrir', 'ir', 'interessado');
+      else if (aberta && S.marco === 1) t(S.pessoa.nome, 'Dar o primeiro retorno para ' + n, 'Em até 2 horas de funcionamento', { k: 'aguardando', t: 'Aguardando' }, 'Abrir', 'ir', 'interessado');
+      else if (aberta && S.marco >= 3 && S.marco < 7) t(S.pessoa.nome, 'Concluir a matrícula de ' + n, 'Retorno em até 2 dias', { k: 'aguardando', t: 'Aguardando' }, 'Continuar', 'ir', ['proposta', 'cadastro', 'contrato', 'pagamento'][S.marco - 3]);
+      if (aberta && S.marco === 2) t(S.pessoa.nome, L.aula.tipo + ' de ' + n, R.Semana(L.aula.dia) + ', ' + R.curta(L.aula.dia) + ' às ' + L.aula.hora, Hist.sitInteressado(S, Hist.leadMarina(S)), 'Abrir', 'ir', 'visita');
+      if (S.marco === 9 && !marina.cancelada && !S.naoRenova && !Hist.venceu(S)) t(S.pessoa.nome, 'Falar com ' + n + ' sobre a renovação', S.semResposta ? 'Ainda não respondeu, tentar de novo' : 'Termina em ' + R.data(marina.termino), Hist.sitPlano(marina), 'Renovar', 'ir', 'renovar');
+      l.filter(function (x) { return x.id === 'livia' && Hist.parado(x); }).forEach(function (x) { t(x.nome, 'Retomar a conversa com Lívia', 'Sem próxima tarefa', Hist.sitInteressado(S, x), 'Marcar retorno', 'retornoLivia'); });
+      Hist.visitas(S).forEach(function (x) { if (!x.marina && !x.confirmada && x.dia >= S.hoje && x.dia <= R.util(S.hoje, 1)) t(x.nome, 'Confirmar a ' + (x.tipo === 'Visita' ? 'visita' : 'aula') + ' de ' + x.nome.split(' ')[0], R.Semana(x.dia) + ', ' + R.curta(x.dia) + ' às ' + x.hora, Hist.sitVisita(S, x), 'Confirmar', 'confirmar', x.id); });
+      var ser = Hist.aluno(S, 'sergio'); if (S.contato.sergio !== S.hoje && Hist.sitPlano(ser)) t(ser.nome, 'Falar com Sérgio sobre a renovação', 'Plano mensal', Hist.sitPlano(ser), 'Já falei', 'contato', 'sergio');
+    }
+    var perto = Hist.avisos(S).length, venc = Hist.vencidos(S).length, sem = l.filter(function (x) { return !x.dono; }).length, par = l.filter(Hist.parado).length, a = tarefas[0], q = v(S, 'busca', ''), acha = q.trim() ? achar(S, q) : [];
+    function botao(x, tipo) { return '<button type="button" class="bt ' + tipo + '" data-acao="' + x.acao + '"' + (x.arg ? ' data-arg="' + x.arg + '"' : '') + '>' + x.botao + '</button>'; }
+    return topo('Bom dia, ' + eu, R.Semana(S.hoje) + ', ' + R.data(S.hoje), gestora ? irPara(ic('grafico') + 'Abrir o painel', 'painel') : irPara(ic('mais') + 'Novo interessado', 'novo')) +
+      (!a ? aviso('Tudo em dia. Nenhuma tarefa para hoje.', 'certo') : '<section class="foco"><div class="foco-quem">' + av(a.quem) + '<div><h2>' + a.titulo + '</h2><p>' + a.texto + '</p>' + stx(a.s) + '</div></div>' + botao(a, '') + '</section>') +
+      '<section class="acha">' + campo(S, 'Buscar aluno pelo nome', 'busca', '', { vivo: 1, tipo: 'search' }) + (q.trim() ? '<ul class="linhas">' + (acha.slice(0, 4).map(function (x) { return '<li>' + nomeAluno(x) + '<span class="selos">' + sit(x) + '</span></li>'; }).join('') || '<li>Ninguém com esse nome.</li>') + '</ul>' + (acha.length > 4 ? irPara('Ver os ' + acha.length + ' alunos', 'alunos') : '') : '') + '</section>' +
+      '<div class="medalhas">' + medalha(venc, venc ? 'vencido' : 'tranquilo', 'Parcelas vencidas', 'vencidas') + medalha(perto, perto ? 'venceEmBreve' : 'tranquilo', 'Com aviso de vencimento', 'renovacoes') + medalha(par, par ? 'parado' : 'tranquilo', 'Parados há ' + DADOS.regras.paradoDias + ' dias ou mais', 'funil') + medalha(sem, sem ? 'semResponsavel' : 'tranquilo', 'Sem responsável', 'distribuir') + '</div>' +
+      (tarefas.length > 1 ? '<h2>Depois</h2><ul class="linhas">' + tarefas.slice(1).map(function (x) { return '<li>' + av(x.quem) + '<div><b>' + x.titulo + '</b><span>' + x.texto + '</span>' + stx(x.s) + '</div>' + botao(x, 'bt2') + '</li>'; }).join('') + '</ul>' : '') + legendaStatus();
   },
 
   funil: function (S) {
-    var l = Hist.interessados(S), n = S.lead, sem = l.some(function (x) { return !x.dono; });
-    if (n && n.status !== 'perdido' && S.marco < 8) l.unshift({ nome: S.pessoa.nome, etapa: n.etapa, dono: 'bruna', marina: true, nota: n.etapa === 'matricula' ? 'Virou aluna' : n.retorno ? 'Retorno em ' + R.curta(n.retorno.dia) : n.etapa === 'negociacao' ? 'Proposta em conversa' : n.aula ? n.aula.tipo + ', ' + R.curta(n.aula.dia) : 'Chegou pelo ' + S.pessoa.origem });
-    return topo('Interessados', 'Do primeiro contato até a matrícula, etapa por etapa', irPara(ic('mais') + 'Novo interessado', 'novo', '')) +
+    var l = Hist.quadro(S), n = S.lead, sem = l.some(function (x) { return !x.dono; }), perd = Hist.perdidos(S);
+    return topo('Interessados', 'Arraste o cartão para mudar de etapa. No celular, segure um instante antes.', irPara(ic('mais') + 'Novo interessado', 'novo', '')) +
       '<div class="funil">' + Object.keys(DADOS.etapas).map(function (e) {
         var c = l.filter(function (x) { return x.etapa === e; });
-        return '<section><h2>' + DADOS.etapas[e] + ' <span>' + c.length + '</span></h2>' + c.map(function (x) {
-          var parado = Hist.parado(x), dentro = '<b>' + esc(x.nome) + '</b><span>' + esc(x.nota) + '</span>' + (parado ? '<em>' + ic('relogio') + 'Parada há ' + x.sem + ' dias</em>' : '') + '<small>' + (x.dono ? DONO(x.dono) : ic('alerta') + 'Sem responsável') + '</small>';
-          var vai = x.marina ? (n.etapa === 'matricula' ? 'aluno' : 'interessado') : x.dono ? '' : 'distribuir';
-          return vai ? '<button type="button" class="ficha' + (x.marina ? ' marina' : '') + '" data-acao="ir" data-arg="' + vai + '">' + dentro + '</button>' : '<div class="ficha">' + dentro + '</div>';
+        return '<section data-etapa="' + e + '"><h2>' + DADOS.etapas[e] + ' <span>' + num(c.length) + '</span></h2>' + c.map(function (x) {
+          var dentro = '<span class="ficha-topo">' + av(x.nome, x.marina ? 'av-marina' : '') + '<b>' + esc(x.nome) + '</b></span><span>' + esc(x.nota) + '</span>' + stx(Hist.sitInteressado(S, x)), vai = x.marina ? (n.etapa === 'matricula' ? 'aluno' : 'interessado') : x.dono ? '' : 'distribuir';
+          return '<article class="ficha arrasta' + (x.marina ? ' marina' : '') + '" data-id="' + x.id + '">' + (vai ? '<button type="button" class="abre" data-acao="ir" data-arg="' + vai + '">' + dentro + '</button>' : '<div class="abre">' + dentro + '</div>') +
+            '<button type="button" class="mover" data-acao="moverPara" data-arg="' + x.id + '" aria-label="Mover ' + esc(x.nome) + ' para outra etapa">' + ic('mover') + '<span>Mover para</span></button></article>';
         }).join('') + '</section>';
-      }).join('') + '</div><p class="nota">' + (sem ? 'A gestora define quem cuida de quem está sem responsável. ' : '') + 'Quem fica ' + DADOS.regras.paradoDias + ' dias sem conversa e sem tarefa marcada aparece como parado. Bruna não vê os interessados de outros atendentes.</p>';
+      }).join('') + '<section class="perdidos" data-etapa="perdido"><h2>Perdidos <span>' + num(perd.length) + '</span></h2>' + (perd.length ? '<ul>' + perd.map(function (x) { return '<li><b>' + esc(x.nome) + '</b>' + st('perdido', esc(x.motivo)) + (x.id === 'marina' ? irPara('Abrir', 'interessado') : bt('Tentar de novo', 'reabrir', x.id, 'bt2')) + '</li>'; }).join('') + '</ul>' : '<p>Solte aqui quem desistiu. O sistema pede o motivo.</p>') + '</section></div>' +
+      legendaStatus() + '<p class="nota">' + (sem ? 'A gestora define quem cuida de quem está sem responsável. ' : '') + 'Quem fica ' + DADOS.regras.paradoDias + ' dias sem conversa e sem tarefa marcada aparece como parado. ' + (S.quem === 'renata' ? 'A gestora vê os interessados de todos.' : 'Bruna não vê os interessados de outros atendentes.') + '</p>';
   },
 
   distribuir: function (S) {
@@ -148,14 +182,14 @@ var TELAS = {
     else if (S.marco === 1) corpo = (L.retorno ? aviso('Retorno marcado para ' + R.semana(L.retorno.dia) + ', ' + R.curta(L.retorno.dia) + ' às ' + L.retorno.hora + '.', 'relogio') : '') + '<h2>Registrar a conversa</h2><div class="form">' +
       campo(S, 'O que foi conversado', 'conversa', L.conversa || DADOS.marina.interesse) + radios(S, 'E agora?', 'passo', [['aula', 'Marcar visita ou aula'], ['retorno', 'Marcar retorno'], ['fechar', 'Quer fechar agora']], 'aula') +
       (passo === 'fechar' ? '' : '<div class="lado">' + (passo === 'aula' ? escolha(S, 'Marcar', 'tipo', ['Aula experimental', 'Visita'], 'Aula experimental', { curto: 1 }) : '') +
-      campo(S, 'Dia', 'dia', R.dias(S.hoje, 2), { tipo: 'date', curto: 1, attr: ' min="' + S.hoje + '"' }) + campo(S, 'Hora', 'hora', '18:00', { tipo: 'time', curto: 1 }) + '</div>') + erro(S) +
+      campo(S, 'Dia', 'dia', R.daqui(S.hoje, 2), { tipo: 'date', curto: 1, attr: ' min="' + S.hoje + '"' }) + campo(S, 'Hora', 'hora', '18:00', { tipo: 'time', curto: 1 }) + '</div>') + erro(S) +
       '<div class="acoes">' + (passo === 'aula' ? bt('Salvar e marcar', 'marcar') : passo === 'retorno' ? bt('Salvar e marcar retorno', 'retorno') : bt('Salvar e montar a proposta', 'fechar')) + '</div></div>';
     else if (S.marco === 2) corpo = aviso(L.aula.tipo + ' marcada para ' + R.semana(L.aula.dia) + ', ' + R.curta(L.aula.dia) + ', às ' + L.aula.hora + '.', 'agenda') + '<div class="acoes">' + irPara('Ver na agenda', 'agenda', '') + '</div>';
     else if (S.marco < 7) corpo = aviso(L.retorno ? n + ' vai pensar. Retorno marcado para ' + R.semana(L.retorno.dia) + ', ' + R.curta(L.retorno.dia) + '.' : n + ' está em negociação.', L.retorno ? 'relogio' : 'certo') + '<div class="acoes">' + irPara(S.marco === 3 ? 'Abrir a proposta' : 'Continuar a matrícula', ['proposta', 'cadastro', 'contrato', 'pagamento'][S.marco - 3], '') + '</div>';
-    else corpo = aviso(n + ' já é aluna.', 'certo') + '<div class="acoes">' + irPara('Abrir ficha da aluna', 'aluno', '') + '</div>';
-    return topo(esc(S.pessoa.nome), esc(S.pessoa.telefone) + ', veio pelo ' + esc(S.pessoa.origem), S.marco < 7 && L.status === 'aberto' ? irPara('Marcar como perdida', 'perdido') : '') +
-      fatos([['Etapa', L.status === 'perdido' ? 'Perdida' : DADOS.etapas[L.etapa]], ['Responsável', 'Bruna'], ['Plano de interesse', DADOS.pacotes[S.prop.pacote].nome], ['Chance de matrícula', 'Alta']]) + corpo +
-      '<h2>Histórico</h2><ul class="hist">' + S.log.slice(0, 4).map(function (e) { return '<li><b>' + R.curta(e.data) + '</b> ' + esc(e.texto) + '<span>' + e.quem + '</span></li>'; }).join('') + '</ul>';
+    else corpo = (S.mat.cancelada ? aviso(n + ' cancelou a matrícula em ' + R.data(S.mat.cancelada) + '.', 'xis') : aviso(n + ' já é aluna.', 'certo')) + '<div class="acoes">' + irPara('Abrir ficha da aluna', 'aluno', '') + '</div>';
+    return topo(av(S.pessoa.nome, 'av-g') + esc(S.pessoa.nome), esc(S.pessoa.telefone) + ', veio pelo ' + esc(S.pessoa.origem), S.marco < 7 && L.status === 'aberto' ? irPara('Marcar como perdida', 'perdido') : '') +
+      fatos([['Etapa', L.status === 'perdido' ? st('perdido', 'Perdida') : st(Hist.sitInteressado(S, Hist.leadMarina(S)).k, S.mat && S.mat.cancelada ? 'Matrícula cancelada' : DADOS.etapas[L.etapa])], ['Responsável', 'Bruna'], ['Plano de interesse', DADOS.pacotes[S.prop.pacote].nome], ['Chance de matrícula', 'Alta']]) + corpo +
+      mais('Ver histórico', '<ul class="hist">' + S.log.slice(0, 6).map(function (e) { return '<li><b>' + R.curta(e.data) + '</b> ' + esc(e.texto) + '<span>' + e.quem + '</span></li>'; }).join('') + '</ul>');
   },
 
   perdido: function (S) {
@@ -164,26 +198,23 @@ var TELAS = {
   },
 
   agenda: function (S) {
-    var a = S.lead && S.marco === 2 && S.lead.status === 'aberto' ? S.lead.aula : null, d0 = R.util(R.dias(S.hoje, -1), 1), dias = [d0], cel = Hist.visitaCelia(S);
+    var lista = Hist.visitas(S).filter(function (x) { return x.dia >= S.hoje; }), dias = [R.util(R.dias(S.hoje, -1), 1)], fixos = {};
     while (dias.length < 5) dias.push(R.util(dias[dias.length - 1], 1));
-    if (a && dias.indexOf(a.dia) < 0) dias.push(a.dia);
-    dias.sort();
-    var fixos = { 0: [['08:00', 'Reunião da equipe', 'Todos']], 2: [['10:00', 'Visita', 'Carlos']], 3: [['17:00', 'Aula experimental', 'Carlos']], 4: [['16:00', 'Visita', 'Carlos']] };
+    [[0, '08:00', 'Reunião da equipe', 'Todos'], [2, '10:00', 'Visita', 'Carlos'], [3, '17:00', 'Aula experimental', 'Carlos'], [4, '16:00', 'Visita', 'Carlos']].forEach(function (x) { fixos[dias[x[0]]] = { hora: x[1], texto: x[2], quem: x[3], s: x[3] === 'Todos' ? null : { k: 'agendado', t: 'Agendada' } }; });
+    lista.forEach(function (x) { if (dias.indexOf(x.dia) < 0) dias.push(x.dia); }); dias.sort();
     return topo('Agenda', 'Próximos dias, com visitas e aulas experimentais de toda a equipe', '') + '<div class="semana">' + dias.map(function (d) {
-      var it = (fixos[dias.indexOf(d)] || []).slice();
-      if (d === cel) it.push(['09:00', 'Visita de Célia Nunes', 'Bruna'], ['19:00', 'Aula experimental de Rafael Lins', 'Bruna']);
-      if (a && a.dia === d) it.push([a.hora, a.tipo + ' de ' + esc(S.pessoa.nome), 'Bruna', true]);
-      it.sort(function (x, y) { return x[0] < y[0] ? -1 : 1; });
+      var it = (fixos[d] ? [fixos[d]] : []).concat(lista.filter(function (x) { return x.dia === d; }).map(function (x) { return { hora: x.hora, texto: x.tipo + ' de ' + esc(x.nome), quem: 'Bruna', marina: x.marina, s: Hist.sitVisita(S, x) }; }));
+      it.sort(function (x, y) { return x.hora < y.hora ? -1 : 1; });
       return '<section' + (d === S.hoje ? ' class="hoje"' : '') + '><h2>' + R.Semana(d) + ' <span>' + R.curta(d) + (d === S.hoje ? ', hoje' : '') + '</span></h2>' + it.map(function (x) {
-        var t = '<b>' + x[0] + '</b><span>' + x[1] + '</span><small>' + x[2] + '</small>';
-        return x[3] ? '<button type="button" class="ficha marina" data-acao="ir" data-arg="visita">' + t + '</button>' : '<div class="ficha">' + t + '</div>';
+        var t = '<b>' + x.hora + '</b><span>' + x.texto + '</span><small>' + x.quem + '</small>' + (x.s ? stx(x.s) : '');
+        return x.marina ? '<button type="button" class="ficha marina" data-acao="ir" data-arg="visita">' + t + '</button>' : '<div class="ficha">' + t + '</div>';
       }).join('') + '</section>';
-    }).join('') + '</div><p class="nota">Na véspera, o sistema cria a tarefa de confirmar a presença.</p>';
+    }).join('') + '</div>' + legendaStatus() + '<p class="nota">Na véspera, o sistema cria a tarefa de confirmar a presença.</p>';
   },
 
   visita: function (S) {
     var a = S.lead.aula, n = esc(Hist.nome1(S));
-    return topo(a.tipo + ' de ' + esc(S.pessoa.nome), R.Semana(a.dia) + ', ' + R.data(a.dia) + ' às ' + a.hora) +
+    return topo(av(S.pessoa.nome, 'av-g') + a.tipo + ' de ' + esc(S.pessoa.nome), R.Semana(a.dia) + ', ' + R.data(a.dia) + ' às ' + a.hora) +
       fatos([['Quem recebe', 'Bruna'], ['Telefone', esc(S.pessoa.telefone)], ['O que procura', esc(S.lead.conversa)]]) +
       '<h2>' + n + ' compareceu?</h2><div class="acoes grandes">' + bt(ic('certo') + 'Sim, compareceu', 'compareceu') + bt(ic('xis') + 'Não compareceu', 'faltou', null, 'bt2') + '</div>' +
       '<p class="nota">Se faltar, o sistema guarda a falta e sugere uma nova data em 2 dias.</p>';
@@ -229,65 +260,64 @@ var TELAS = {
   pagamento: function (S) {
     var c = Hist.contrato(S), p = c.parcelas[0], q = v(S, 'quando', 'agora'), max = DADOS.regras.combinarAte;
     return topo(c.parcelas.length > 1 ? 'Primeira parcela' : 'Pagamento do mês', 'A matrícula fica ativa ao concluir, mesmo que o pagamento seja combinado para outro dia') + passosMat(3) + '<div class="dupla"><div class="form">' + (c.semPreco ? aviso('Plano sem preço. Não há nada a cobrar.', 'certo') + '<div class="acoes">' + bt('Ativar matrícula', 'ativar') + '</div>' :
-      '<p class="valor">' + R.dinheiro(p.valor) + '</p>' + radios(S, 'Quando ela paga?', 'quando', [['agora', 'Agora'], ['depois', 'Combinar outro dia']], 'agora') +
+      '<p class="valor">' + num(p.valor, 'rs') + '</p>' + radios(S, 'Quando ela paga?', 'quando', [['agora', 'Agora'], ['depois', 'Combinar outro dia']], 'agora') +
       (q === 'agora' ? radios(S, 'Forma de pagamento', 'forma', DADOS.pagamentos, 'Pix') : campo(S, 'Data combinada', 'dataPg', R.dias(S.hoje, 3), { tipo: 'date', curto: 1, attr: ' min="' + S.hoje + '" max="' + R.dias(S.hoje, max) + '"', dica: 'Exemplo: até ' + max + ' dias. A academia define' })) + erro(S) +
       '<div class="acoes">' + bt(q === 'agora' ? 'Registrar pagamento e ativar' : 'Combinar data e ativar', 'ativar') + '</div>') + '</div><section class="lateral conta"><h2>Resumo</h2>' + resumoPlano(c) + '</section></div>';
   },
 
   alunos: function (S) {
-    var q = v(S, 'busca', ''), sem = function (t) { return String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }, l = Hist.alunos(S).filter(function (a) { return sem(a.nome).indexOf(sem(q).trim()) >= 0; });
+    var l = achar(S, v(S, 'busca', ''));
     return topo('Alunos', 'Qualquer pessoa da recepção encontra qualquer aluno', irPara('Parcelas vencidas', 'vencidas')) + '<div class="form busca">' + campo(S, 'Buscar pelo nome', 'busca', '', { vivo: 1, tipo: 'search' }) + '</div>' +
-      (l.length ? tabela(['Nome', 'Plano', 'Situação', 'Término', 'Responsável'], l.map(function (a) {
-        return [a.marina || a.id === 'bento' ? '<button type="button" class="link" data-acao="ir" data-arg="' + (a.marina ? 'aluno' : 'atraso') + '">' + esc(a.nome) + '</button>' : esc(a.nome), R.plano(a), sit(a), R.data(a.termino), DONO(a.dono)];
-      })) : '<p>Ninguém com esse nome. Confira a grafia ou cadastre como novo interessado.</p>') +
-      '<p class="nota">O sistema calcula a situação sozinho, pela matrícula e pelas parcelas. Ninguém muda à mão.</p>';
+      (l.length ? tabela(['Nome', 'Situação', 'Plano', 'Término', 'Responsável'], l.map(function (a) { return [nomeAluno(a), '<span class="selos">' + sit(a) + '</span>', R.plano(a), R.data(a.termino), DONO(a.dono)]; })) : '<p>Ninguém com esse nome. Confira a grafia ou cadastre como novo interessado.</p>') +
+      legendaStatus() + '<p class="nota">O sistema calcula a situação sozinho, pela matrícula e pelas parcelas. Ninguém muda à mão.</p>';
   },
 
   vencidas: function (S) {
-    var l = Hist.alunos(S).filter(function (a) { return a.atraso > 0; });
-    return topo('Parcelas vencidas', 'O financeiro confere todos os dias e avisa quem cuida do aluno') + (l.length ? tabela(['Aluno', 'Valor devido', 'Atraso', 'Situação', 'Responsável'], l.map(function (a) {
-      var valor = a.marina ? S.mat.parcelas.filter(function (p) { return !p.paga && !p.cancelada && p.vence < S.hoje; }).reduce(function (s, p) { return s + p.valor; }, 0) : a.valor;
-      return [a.id === 'bento' || a.marina ? '<button type="button" class="link" data-acao="ir" data-arg="' + (a.marina ? 'aluno' : 'atraso') + '">' + esc(a.nome) + '</button>' : esc(a.nome), R.dinheiro(valor), a.atraso + ' dias', sit(a), DONO(a.dono)];
-    })) : aviso('Nenhuma parcela vencida.', 'certo')) + '<p class="nota">Com mais de ' + DADOS.regras.tolerancia + ' dias de atraso, o aluno aparece como inadimplente. A dívida de quem cancelou continua visível.</p>';
+    var l = Hist.vencidos(S);
+    return topo('Parcelas vencidas', 'O sistema confere todos os dias e avisa quem cuida do aluno') + (l.length ? '<div class="total"><p class="valor">' + num(l.reduce(function (s, a) { return s + a.deve; }, 0), 'rs') + '</p><p>a receber de ' + (l.length === 1 ? '1 aluno' : l.length + ' alunos') + '</p></div>' + tabela(['Aluno', 'Valor devido', 'Atraso', 'Situação', 'Responsável', ''], l.map(function (a) {
+      return [nomeAluno(a), R.dinheiro(a.deve), a.atraso === 1 ? '1 dia' : a.atraso + ' dias', '<span class="selos">' + sit(a) + '</span>', DONO(a.dono), '<button type="button" class="bt bt2" data-acao="receberDe" data-arg="' + a.id + '" aria-label="Receber de ' + esc(a.nome) + '">Receber</button>'];
+    }), 'com-acao') : aviso('Nenhuma parcela vencida.', 'certo')) + '<p class="nota">Com mais de ' + DADOS.regras.tolerancia + ' dias de atraso, o aluno aparece como inadimplente. A dívida de quem cancelou continua visível.</p>';
   },
 
   atraso: function (S) {
-    var b = Hist.devedor(S, 'bento'), pago = S.quitou.bento;
-    return topo('Bento Farias', sit(b)) + fatos([['Plano', R.plano(b)], ['Vezes por semana', R.inclui(S.limites[b.pacote])], ['Término', R.data(b.termino)], ['Responsável', DONO(b.dono)], ['Telefone', b.telefone]]) +
-      (pago ? aviso('Parcela paga em ' + R.data(pago) + '. Bento voltou a ficar ativo.', 'certo') + '<div class="acoes">' + irPara('Ver parcelas vencidas', 'vencidas', '') + '</div>' :
-        '<h2>Valor devido</h2><p class="valor">' + R.dinheiro(b.valor) + '</p><p class="abaixo">1 parcela, vencida em ' + R.data(R.dias(S.hoje, -b.atraso)) + ', há ' + b.atraso + ' dias</p><div class="form">' + radios(S, 'Forma de pagamento', 'forma3', DADOS.pagamentos, 'Pix') + '<div class="acoes">' + bt('Registrar pagamento', 'quitar') + bt('Avisar Carlos', 'avisarDono', null, 'bt2') + '</div></div>');
+    var b = Hist.aluno(S, S.dev), pago = S.quitou[b.id], n = b.nome.split(' ')[0], dono = DONO(b.dono);
+    var dados = mais('Ver dados do plano', fatos([['Plano', R.plano(b)], ['Vezes por semana', R.inclui(S.limites[b.pacote])], ['Término', R.data(b.termino)], ['Responsável', dono], ['Telefone', b.telefone]]));
+    return topo(av(b.nome, 'av-g') + b.nome, sit(b)) +
+      (pago ? aviso('Parcela paga em ' + R.data(pago) + '. ' + (b.cancelada ? 'A matrícula continua cancelada, agora sem débito.' : n + ' voltou a ficar ativo.'), 'certo') + '<div class="acoes">' + irPara('Ver parcelas vencidas', 'vencidas', '') + '</div>' + dados :
+        '<h2>Valor devido</h2><p class="valor">' + num(b.deve, 'rs') + '</p><p class="abaixo">1 parcela, vencida em ' + R.data(R.dias(S.hoje, -b.atraso)) + ', há ' + b.atraso + ' dias</p><div class="form">' + radios(S, 'Forma de pagamento', 'forma3', DADOS.pagamentos, 'Pix') + '<div class="acoes">' + bt('Registrar pagamento', 'quitar') + (b.dono === S.quem ? '' : bt('Avisar ' + dono, 'avisarDono', null, 'bt2')) + '</div></div>' + dados);
   },
 
   aluno: function (S) {
-    var a = Hist.marinaAluna(S), m = S.mat, renov = S.antigas.length > 0, aberta = Hist.aberta(S), dir = '', fim = Hist.venceu(S);
-    if (!m.cancelada && !fim) dir = (S.marco === 9 ? irPara('Renovar', 'renovar', '') : '') + (aberta ? irPara('Registrar pagamento', 'receber', S.marco === 9 || renov ? 'bt2' : '') : '') + (S.cancel && !S.cancel.fim ? irPara('Ver pedido de cancelamento', 'decisao') : irPara('Pedir cancelamento', 'cancelar'));
-    var pagas = m.parcelas.filter(function (p) { return p.paga; }).length;
-    return topo(esc(S.pessoa.nome), sit(a), dir) +
+    var a = Hist.marinaAluna(S), m = S.mat, renov = S.antigas.length > 0, aberta = Hist.aberta(S), fim = Hist.venceu(S), viva = !m.cancelada && !fim, pend = S.cancel && !S.cancel.fim, principal = '';
+    var pagas = m.parcelas.filter(function (p) { return p.paga; }).length, sa = aberta && Hist.sitParcela(S, aberta), sp = Hist.sitPlano(a);
+    if (viva && pend) principal = foco('Pedido de cancelamento', '', 'Esperando a decisão da gestora.', irPara('Ver pedido de cancelamento', 'decisao', ''), 'aguardando', 'Aguardando');
+    else if (viva && S.marco === 9 && !S.naoRenova) principal = foco('Renovação', '', 'O plano termina em ' + R.data(m.termino) + '.', irPara('Renovar', 'renovar', ''), sp && sp.k, sp && sp.t);
+    else if (aberta && (viva || sa.k === 'vencido')) principal = foco(sa.k === 'vencido' ? 'Parcela em aberto' : aberta.n === 1 ? 'Primeira parcela' : 'Próxima parcela', num(aberta.valor, 'rs'), 'Parcela ' + aberta.n + ' de ' + m.parcelas.length + (sa.k === 'vencido' ? ', venceu em ' : ', vence em ') + R.data(aberta.vence), irPara('Registrar pagamento', 'receber', ''), sa.k, sa.t);
+    else if (viva && S.naoRenova && !fim) principal = '<div class="acoes sozinho">' + irPara('Renovar', 'renovar') + '</div>';
+    return topo(av(S.pessoa.nome, 'av-g') + esc(S.pessoa.nome), sit(a)) +
       (renov && !m.cancelada ? aviso('Renovação feita. O novo período começa em ' + R.data(m.inicio) + ', no dia seguinte ao fim do anterior.', 'certo') : '') +
       (S.naoRenova && !m.cancelada ? aviso('Decidiu não renovar. Motivo: ' + esc(S.naoRenova.motivo.toLowerCase()) + '. ' + (fim ? 'O plano terminou em ' : 'O plano continua ativo até ') + R.data(m.termino) + '.', 'menos') : fim && !m.cancelada ? aviso('O plano terminou em ' + R.data(m.termino) + ' e ninguém respondeu ao contato.', 'menos') : '') +
-      (S.cancel && S.cancel.fim === 'ficou' ? aviso('Pediu para cancelar e decidiu ficar. Matrícula mantida.', 'certo') : '') +
-      (S.cancel && !S.cancel.fim ? aviso('Pedido de cancelamento esperando a gestora.', 'relogio') : '') +
-      fatos([['Plano', R.plano(m)], ['Vezes por semana', R.inclui(m.limites)], [renov ? 'Novo período' : 'Período', R.data(m.inicio) + ' a ' + R.data(m.termino)], ['Parcelas pagas', pagas + ' de ' + m.parcelas.length], ['Responsável', 'Bruna']].concat(S.pessoa.resp ? [['Responsável legal', esc(S.pessoa.resp)]] : [])) +
-      '<div class="dupla"><section><h2>Parcelas</h2>' + tabela(['Parcela', 'Vencimento', 'Valor', 'Pagamento'], m.parcelas.map(function (p) {
-        return [p.n + ' de ' + m.parcelas.length, R.data(p.vence), R.dinheiro(p.valor), p.paga ? '<span class="sit">' + ic('certo') + (m.semPreco ? 'Sem cobrança' : 'Paga em ' + R.curta(p.paga)) + '</span>' : p.cancelada ? '<span class="sit">' + ic('xis') + 'Cancelada</span>' : '<span class="sit">' + ic('relogio') + (p.vence < S.hoje ? 'Vencida' : 'A vencer') + '</span>'];
-      })) + '</section><section class="lateral"><h2>Histórico</h2><ul class="hist">' + S.log.slice(0, 5).map(function (e) { return '<li><b>' + R.curta(e.data) + '</b> ' + esc(e.texto) + '<span>' + e.quem + '</span></li>'; }).join('') + '</ul>' + (renov ? '<h2>Matrícula anterior</h2><p>' + R.plano(S.antigas[0]) + ', ' + R.data(S.antigas[0].inicio) + ' a ' + R.data(S.antigas[0].termino) + '</p>' : '') + '</section></div>';
+      (S.cancel && S.cancel.fim === 'ficou' ? aviso('Pediu para cancelar e decidiu ficar. Matrícula mantida.', 'certo') : '') + principal +
+      '<section class="trilha"><h2>Parcelas pagas: ' + num(pagas) + ' de ' + m.parcelas.length + '</h2><ol>' + m.parcelas.map(function (p) { var x = Hist.sitParcela(S, p), n = nivel(x.k); return '<li class="st-' + n + '" title="' + x.t + '"><i class="disco balanca"' + fase('p' + p.n) + ' aria-hidden="true">' + ic(DADOS.niveis[n].icone) + '</i><span>' + R.curta(p.vence) + '</span><span class="so-leitor">' + x.t + '</span></li>'; }).join('') + '</ol></section>' +
+      fatos([['Plano', R.plano(m)], ['Vezes por semana', R.inclui(m.limites)], [renov ? 'Novo período' : 'Período', R.data(m.inicio) + ' a ' + R.data(m.termino)], ['Responsável', 'Bruna']].concat(S.pessoa.resp ? [['Responsável legal', esc(S.pessoa.resp)]] : [])) +
+      mais('Ver parcelas', tabela(['Parcela', 'Vencimento', 'Valor', 'Pagamento'], m.parcelas.map(function (p) { return [p.n + ' de ' + m.parcelas.length, R.data(p.vence), R.dinheiro(p.valor), stx(Hist.sitParcela(S, p))]; }))) +
+      mais('Ver histórico', '<ul class="hist">' + S.log.slice(0, 5).map(function (e) { return '<li><b>' + R.curta(e.data) + '</b> ' + esc(e.texto) + '<span>' + e.quem + '</span></li>'; }).join('') + '</ul>' + (renov ? '<h2>Matrícula anterior</h2><p>' + R.plano(S.antigas[0]) + ', ' + R.data(S.antigas[0].inicio) + ' a ' + R.data(S.antigas[0].termino) + '</p>' : '')) +
+      (viva && !pend ? '<div class="acoes sozinho">' + irPara('Pedir cancelamento', 'cancelar') + '</div>' : '');
   },
 
   receber: function (S) {
     var p = Hist.aberta(S);
-    if (!p || S.mat.cancelada) return topo('Registrar pagamento', esc(S.pessoa.nome)) + aviso(S.mat.cancelada ? 'A matrícula foi cancelada. Não há parcela a receber.' : 'Nenhuma parcela em aberto.', 'certo') + '<div class="acoes">' + irPara('Voltar para a ficha', 'aluno', '') + '</div>';
-    return topo('Registrar pagamento', esc(S.pessoa.nome) + ', aluna de Bruna. Quem está no balcão pode receber.') + '<div class="form"><p class="valor">' + R.dinheiro(p.valor) + '</p><p>Parcela ' + p.n + ' de ' + S.mat.parcelas.length + ', vencimento em ' + R.data(p.vence) + '</p>' +
+    if (!p || S.mat.cancelada && Hist.sitParcela(S, p).k !== 'vencido') return topo('Registrar pagamento', esc(S.pessoa.nome)) + aviso(S.mat.cancelada ? 'A matrícula foi cancelada. Não há parcela a receber.' : 'Nenhuma parcela em aberto.', 'certo') + '<div class="acoes">' + irPara('Voltar para a ficha', 'aluno', '') + '</div>';
+    return topo('Registrar pagamento', esc(S.pessoa.nome) + ', aluna de Bruna. Quem está no balcão pode receber.') + '<div class="form"><p class="valor">' + num(p.valor, 'rs') + '</p><p>Parcela ' + p.n + ' de ' + S.mat.parcelas.length + ', vencimento em ' + R.data(p.vence) + '</p>' + stx(Hist.sitParcela(S, p)) +
       radios(S, 'Forma de pagamento', 'forma2', DADOS.pagamentos, 'Pix') + '<div class="acoes">' + bt('Registrar pagamento', 'pagar') + irPara('Voltar para a ficha', 'aluno') + '</div><p class="nota">Pagamento errado não é apagado. A gestora ou o financeiro faz o estorno, com motivo.</p></div>';
   },
 
   renovacoes: function (S) {
-    var l = Hist.alunos(S).filter(function (a) { return !a.cancelada && !a.renovada && !a.trancada && a.inicioEm <= 0; });
-    var g = [[-1, 'Venceu e ainda dá tempo'], [0, 'Vence hoje'], [5, 'Faltam 5 dias'], [15, 'Faltam 15 dias'], [30, 'Faltam 30 dias']];
-    return topo('Avisos de vencimento', 'O sistema confere todos os dias e avisa quem cuida do aluno') + '<ul class="linhas avisos">' + g.map(function (x) {
-      return l.filter(function (a) { return x[0] === -1 ? a.terminoEm < 0 && a.terminoEm >= -DADOS.regras.inativoDias : a.terminoEm === x[0] && R.avisosDe(a.periodo).indexOf(x[0]) >= 0; }).map(function (a) {
-        return '<li' + (a.marina ? ' class="marina"' : '') + '><strong>' + x[1] + '</strong><div><b>' + esc(a.nome) + '</b><span>' + R.plano(a) + ', ' + (a.terminoEm < 0 ? 'terminou' : 'termina') + ' em ' + R.data(a.termino) + '</span></div>' + (!a.marina ? '<span class="quem">' + DONO(a.dono) + '</span>' : a.naoRenova ? irPara('Não vai renovar', 'aluno') : irPara('Renovar', 'renovar', '')) + '</li>';
-      }).join('');
-    }).join('') + '</ul><p class="nota">Plano mensal avisa 5 dias antes e no dia. Os outros avisam 30, 15 e 5 dias antes e no dia. Depois de ' + DADOS.regras.inativoDias + ' dias vencido, sem renovar, o aluno passa a inativo.</p>';
+    return topo('Avisos de vencimento', 'O sistema confere todos os dias e avisa quem cuida do aluno') + '<ul class="linhas avisos">' + Hist.avisos(S).map(function (a) {
+      var c = S.contato[a.id];
+      return '<li' + (a.marina ? ' class="marina"' : '') + '>' + av(a.nome) + '<div><b>' + esc(a.nome) + '</b><span>' + R.plano(a) + ', ' + (a.terminoEm < 0 ? 'terminou em ' + R.data(a.termino) + ', ainda dá tempo de renovar' : 'termina em ' + R.data(a.termino)) + '</span><span class="selos">' + sit(a) + '</span>' + (c ? '<small>Último contato em ' + R.curta(c) + '</small>' : '') + '</div><span class="quem">' + DONO(a.dono) + '</span>' +
+        (!a.marina ? '<button type="button" class="bt bt2" data-acao="contato" data-arg="' + a.id + '" aria-label="Registrar contato com ' + esc(a.nome) + '">Registrar contato</button>' : a.naoRenova ? irPara('Abrir ficha', 'aluno') : irPara('Renovar', 'renovar', '')) + '</li>';
+    }).join('') + '</ul>' + legendaStatus() + '<p class="nota">Plano mensal avisa 5 dias antes e no dia. Os outros avisam 30, 15 e 5 dias antes e no dia. Depois de ' + DADOS.regras.inativoDias + ' dias vencido, sem renovar, o aluno passa a inativo.</p>';
   },
 
   renovar: function (S) {
@@ -332,7 +362,7 @@ var TELAS = {
   decisao: function (S) {
     var C = S.cancel, fut = S.mat.parcelas.filter(function (p) { return !p.paga && p.vence > S.hoje; });
     if (C.fim) return topo('Decisão registrada', esc(S.pessoa.nome)) + aviso(C.fim === 'ficou' ? 'A aluna aceitou ficar. A matrícula continua ativa.' : 'Cancelamento confirmado. As parcelas futuras foram canceladas e o histórico ficou guardado.', C.fim === 'ficou' ? 'certo' : 'xis') + '<div class="acoes">' + irPara('Abrir ficha da aluna', 'aluno', '') + '</div>';
-    return topo('Decidir o cancelamento de ' + esc(Hist.nome1(S)), 'Pedido de ' + R.data(C.dia) + ', registrado por Bruna. Responder em até 2 dias.') +
+    return topo('Decidir o cancelamento de ' + esc(Hist.nome1(S)), 'Pedido de ' + R.data(C.dia) + ', registrado pelo atendimento. Responder em até 2 dias.') +
       fatos([['Motivo', esc(C.motivo)], ['Plano', R.plano(S.mat)], ['Parcelas futuras', fut.length ? fut.length + ' de ' + R.dinheiro(fut[0].valor) : 'Nenhuma']]) +
       '<div class="form">' + escolha(S, 'O que foi oferecido para ela ficar', 'acao', PERMANENCIA, PERMANENCIA[1]) + '<div class="acoes">' + bt('Ela aceitou ficar', 'ficou') + bt('Confirmar cancelamento', 'cancelarDeVez', null, 'bt2') + '</div></div>' +
       '<p class="nota">O sistema não calcula multa. Se houver valor combinado, a gestora informa.</p>';
@@ -361,58 +391,67 @@ var TELAS = {
       '<h2>O que aconteceu depois?</h2><div class="acoes">' + bt('Chegou o fim do prazo', 'destrancar', 'prazo') + bt('Voltou antes', 'destrancar', 'antes', 'bt2') + bt('Avisou que não volta', 'destrancar', 'naoVolta', 'bt2') + '</div><p class="nota">Se ninguém fizer nada, no fim do prazo a matrícula volta sozinha e as parcelas voltam a ser cobradas.</p>';
     if (t) return topo('Trancamento de ' + t.nome.split(' ')[0] + ' encerrado', '') + aviso({ prazo: 'A matrícula voltou sozinha em ' + R.data(t.volta) + ' e as parcelas voltaram a ser cobradas.', antes: 'Voltou antes. O sistema recalculou o término pelos dias realmente trancados e voltou a cobrar as parcelas.', naoVolta: 'Avisou que não volta. A gestora recebeu a tarefa de cancelamento.' }[t.fim], t.fim === 'naoVolta' ? 'xis' : 'certo') + '<div class="acoes">' + bt('Fazer outro trancamento', 'outraTranca') + '</div>';
     var nome = v(S, 'alunoT', 'Helena Couto'), a = l.filter(function (x) { return x.nome === nome; })[0], per = DADOS.periodos[a.periodo], pode = per.trancar > 0 && !(a.atraso > 0);
-    var ops = [15, 30, 45, 60].filter(function (d) { return d <= per.trancar; }), dias = Math.min(+v(S, 'diasT', 30), per.trancar || 0), cond = function (ok, tx) { return '<li>' + ic(ok ? 'certo' : 'xis') + '<div>' + tx + '</div></li>'; };
+    var ops = [15, 30, 45, 60].filter(function (d) { return d <= per.trancar; }), dias = Math.min(+v(S, 'diasT', 30), per.trancar || 0), cond = function (ok, tx) { return '<li>' + st(ok ? 'liberado' : 'recusado', tx) + '</li>'; };
     return topo('Pedido de trancamento', 'O aluno pede, e o atendente responsável ou a gestora tranca') + '<div class="dupla"><div class="form">' + escolha(S, 'Aluno', 'alunoT', l.map(function (x) { return [x.nome, x.nome + ', ' + DADOS.periodos[x.periodo].nome]; }), 'Helena Couto', { r: 1 }) +
       '<div><h2>Pode trancar?</h2><ul class="linhas">' + cond(!(a.atraso > 0), a.atraso > 0 ? 'Tem parcela vencida há ' + a.atraso + ' dias' : 'Não tem parcela vencida') + cond(per.trancar > 0, per.trancar ? 'Plano ' + per.duracao.toLowerCase() + ', até ' + per.trancar + ' dias' : 'Plano mensal não tranca') + '</ul></div>' +
       (pode ? escolha(S, 'Motivo', 'motT', DADOS.motivos.trancamento, 'Viagem') + escolha(S, 'Por quantos dias', 'diasT', ops.map(function (d) { return [d, d + ' dias']; }), dias, { r: 1 }) + '<div class="acoes">' + bt('Trancar matrícula', 'trancar') + '</div>' : '<p>Explique ao aluno o que falta. O sistema não deixa trancar.</p>') + '</div>' +
       '<section class="lateral"><h2>O sistema calcula</h2>' + (pode ? fatos([['Volta em', R.data(R.dias(S.hoje, dias))], ['Lembrete', R.data(R.dias(S.hoje, dias - 5))], ['Término hoje', R.data(a.termino)], ['Novo término', R.data(R.dias(a.termino, dias))]]) : '') + '<p>Semestral tranca até 30 dias e anual até 60. São limites sugeridos, a confirmar com a academia.</p></section></div>';
   },
   cobranca: function (S) {
-    var p = function (k, e) { return R.dinheiro(DADOS.pacotes[k].preco[e]); };
+    var b = Hist.aluno(S, 'bento'), p = function (k, e) { return R.dinheiro(S.precos[k][e]); };
     return topo('Cobranças do mês', 'O sistema envia, confere e dá baixa. O financeiro cuida só do que falhou.') + tabela(['Aluno', 'Valor', 'Forma', 'Andamento'], [
-      ['Helena Couto', p('hidro', 'premium'), 'Pix Automático', ic2('certo', 'Paga, baixa automática')], ['Alice Freire', p('musc', 'plus'), 'Boleto', ic2('relogio', 'Enviada, vence em 2 dias')],
-      ['Tiago Moura', p('nat2', 'plus'), 'Cartão', ic2('alerta', 'Cartão recusado, nova tentativa amanhã')], ['Bento Farias', p('completo', 'premium'), 'Pix', ic2('alerta', 'Vencida há 9 dias, lembrete enviado')]]) + '<div class="acoes">' + demo('Enviar lembrete para Bento', 'Lembrete enviado.') + '</div>';
+      ['Helena Couto', p('hidro', 'premium'), 'Pix Automático', st('pago', 'Paga, baixa automática')], ['Vítor Paes', p('nat4', 'plus'), 'Boleto', st('aguardando', 'Enviada, vence em 2 dias')],
+      ['Tiago Moura', p('nat2', 'plus'), 'Cartão', st('recusado', 'Recusada, nova tentativa amanhã')], ['Bento Farias', p('completo', 'premium'), 'Pix', b.atraso > 0 ? st('vencido', 'Venceu há ' + b.atraso + ' dias') : st('pago', 'Paga em ' + R.curta(S.quitou.bento))]]) + '<div class="acoes">' + demo('Enviar lembrete para ' + (b.atraso > 0 ? 'Bento' : 'Vítor'), 'Lembrete enviado.') + '</div>';
   },
   turmas: function () {
-    return topo('Hidroginástica, segunda e quarta às 7h', 'Professora Lúcia. 14 de 16 vagas ocupadas.') + '<div class="form"><fieldset class="ops chamada"><legend>Quem veio hoje?</legend>' + ['Helena Couto', 'Rute Dias', 'Clara Pontes', 'Edson Brandão', 'Wilma Sá'].map(function (n, i) { return '<label class="op"><input type="checkbox"' + (i !== 3 ? ' checked' : '') + '><span>' + n + '</span></label>'; }).join('') + '</fieldset><div class="acoes">' + demo('Salvar presença', 'Presença salva.') + '</div><p class="nota">A inscrição respeita as vezes por semana do pacote de cada aluno.</p></div>';
+    return topo('Hidroginástica, segunda e quarta às 7h', 'Professora Lúcia') + '<div class="medalhas">' + medalha(14, 'quaseCheia', 'de 16 vagas ocupadas, quase cheia') + '</div><div class="form"><fieldset class="ops chamada"><legend>Quem veio hoje?</legend>' + ['Helena Couto', 'Rute Dias', 'Clara Pontes', 'Edson Brandão', 'Wilma Sá'].map(function (n, i) { return '<label class="op"><input type="checkbox"' + (i !== 3 ? ' checked' : '') + '><span>' + n + '</span><span class="veio">' + st('presente', 'Veio') + '</span><span class="faltou">' + st('faltou', 'Faltou') + '</span></label>'; }).join('') + '</fieldset><div class="acoes">' + demo('Salvar presença', 'Presença salva.') + '</div><p class="nota">A inscrição respeita as vezes por semana do pacote de cada aluno.</p></div>';
   },
-  risco: function () {
-    return topo('Alunos em risco de sair', 'Um sinal forte ou dois fracos colocam o aluno nesta lista') + '<ul class="linhas"><li>' + ic('alerta') + '<div><b>Bento Farias</b><span>Sinal forte: parcela vencida há 9 dias</span></div>' + demo('Criar contato', 'Tarefa criada para Carlos.', '') + '</li><li>' + ic('alerta') + '<div><b>Helena Couto</b><span>Dois sinais: 60 dias sem contato e plano a 15 dias do fim</span></div>' + demo('Criar contato', 'Tarefa criada para Bruna.', 'bt2') + '</li><li>' + ic('alerta') + '<div><b>Edson Brandão</b><span>Sinal forte: reclamação aberta sobre horário</span></div>' + demo('Criar contato', 'Tarefa criada para Carlos.', 'bt2') + '</li></ul>';
+  risco: function (S) {
+    return topo('Alunos em risco de sair', 'Um sinal forte ou dois fracos colocam o aluno nesta lista') + '<ul class="linhas">' + Hist.risco(S).map(function (x, i) {
+      return '<li>' + av(x[0]) + '<div><b>' + x[0] + '</b><span>' + x[3] + '</span>' + st(x[1], x[2]) + '</div>' + demo('Criar contato', 'Tarefa criada para ' + x[4] + '.', i ? 'bt2' : '') + '</li>';
+    }).join('') + '</ul>' + legendaStatus();
   },
   painel: function () {
-    var p = DADOS.painel, pc = function (a, b) { return Math.round(a / b * 100) + '%'; };
-    return topo('Painel do mês', 'Todos os números são exemplos, não são da academia') + fatos([['Alunos ativos', p.pagantes + p.semPreco], ['Novas matrículas', p.matriculados], ['Quantos viraram alunos', p.matriculados + ' de ' + p.criados + ' interessados (' + pc(p.matriculados, p.criados) + ')'], ['Faturamento', R.dinheiro(p.faturamento)], ['Valor médio por aluno pagante', R.dinheiro(p.faturamento / p.pagantes)], ['Cancelamentos', p.cancelamentos]]) +
-      '<div class="dupla"><section><h2>De onde vêm as matrículas</h2>' + tabela(['Origem', 'Interessados', 'Matrículas', 'Viraram alunos'], p.origens.map(function (o) { return [o[0], o[1], o[2], pc(o[2], o[1])]; })) + '</section><section class="lateral"><h2>Por que saíram</h2>' + tabela(['Motivo', 'Alunos'], p.motivos) + '</section></div>';
+    var p = DADOS.painel, m = DADOS.metaExemplo, pc = function (a, b) { return Math.round(a / b * 100); }, k = function (v) { return v >= m.bom ? 'tranquilo' : v >= m.medio ? 'abaixoDaMeta' : 'longeDaMeta'; }, c = pc(p.matriculados, p.criados);
+    return topo('Painel do mês', 'Todos os números são exemplos, não são da academia') + '<div class="medalhas">' + medalha(p.pagantes + p.semPreco, 'ativo', 'Alunos ativos') + medalha(p.matriculados, 'matricula', 'Novas matrículas') + medalha(c, k(c), 'Quantos viraram alunos', '', 'pct') + medalha(p.cancelamentos, 'cancelado', 'Cancelamentos') + '</div>' +
+      '<div class="quadros"><div><p>Faturamento</p><p class="valor">' + num(p.faturamento, 'rs') + '</p></div><div><p>Valor médio por aluno pagante</p><p class="valor">' + num(p.faturamento / p.pagantes, 'rs') + '</p></div></div>' +
+      '<h2>De onde vêm as matrículas</h2>' + tabela(['Origem', 'Interessados', 'Matrículas', 'Viraram alunos'], p.origens.map(function (o) { var v = pc(o[2], o[1]); return [o[0], o[1], o[2], st(k(v), v + '%')]; })) + mais('Ver por que saíram', tabela(['Motivo', 'Alunos'], p.motivos)) +
+      '<p class="nota">Cores de exemplo: verde a partir de ' + m.bom + '%, amarelo de ' + m.medio + '% a ' + (m.bom - 1) + '% e vermelho abaixo de ' + m.medio + '%. A academia define as metas.</p>';
   },
   whatsapp: function () {
     return topo('Conversa com Célia Nunes', 'WhatsApp da academia, dentro do sistema') + '<div class="chat"><p class="sai">Oi, Célia! Sua visita à Medida Exata é amanhã às 9h. Podemos confirmar?<small>Enviada sozinha pelo sistema, na véspera</small></p><p class="entra">Confirmado! Posso levar minha irmã?<small>Virou tarefa para Bruna</small></p></div><div class="acoes">' + demo('Responder', 'Resposta enviada.') + '</div><p class="nota">Só recebe mensagem quem autorizou. Se o envio falhar três vezes, vira tarefa para contato manual.</p>';
   },
   metas: function () {
-    return topo('Metas e comissões do mês', 'Todos os números são exemplos') + tabela(['Atendente', 'Matrículas', 'Meta', 'Andamento', 'Comissão, exemplo'], [['Bruna', 8, 10, '80%', R.dinheiro(160)], ['Carlos', 6, 10, '60%', R.dinheiro(120)]]) + '<p class="nota">Exemplo: R$\u00a020 por matrícula. A academia define o valor. A comissão entra quando a primeira parcela é paga e sai se o pagamento for estornado.</p>';
+    return topo('Metas e comissões do mês', 'Todos os números são exemplos') + tabela(['Atendente', 'Matrículas', 'Meta', 'Andamento', 'Comissão, exemplo'], [['Bruna', 8, 10, st('tranquilo', '80%'), R.dinheiro(160)], ['Carlos', 6, 10, st('abaixoDaMeta', '60%'), R.dinheiro(120)]]) + '<p class="nota">Exemplo: R$\u00a020 por matrícula. A academia define o valor. A comissão entra quando a primeira parcela é paga e sai se o pagamento for estornado.</p>';
   },
   assinatura: function () {
-    return topo('Assinatura pelo celular', 'O contrato vai por link e volta assinado') + '<ol class="linhas"><li>' + ic('certo') + '<div><b>Contrato enviado</b><span>Hoje às 10h12</span></div></li><li>' + ic('certo') + '<div><b>Aberto pela aluna</b><span>Hoje às 10h20</span></div></li><li>' + ic('relogio') + '<div><b>Esperando a assinatura</b><span>A matrícula fica ativa assim que ela assinar</span></div></li></ol><div class="acoes">' + demo('Reenviar o link', 'Link reenviado.') + '</div>';
+    return topo('Assinatura pelo celular', 'O contrato vai por link e volta assinado') + '<ol class="linhas">' + [['Contrato enviado', 'Hoje às 10h12', 'emitido', 'Enviado'], ['Aberto pela aluna', 'Hoje às 10h20', 'emitido', 'Aberto'], ['Assinatura', 'A matrícula fica ativa assim que ela assinar', 'aguardando', 'Aguardando']].map(function (x) { return '<li><div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>' + st(x[2], x[3]) + '</li>'; }).join('') + '</ol><div class="acoes">' + demo('Reenviar o link', 'Link reenviado.') + '</div>';
   },
   catraca: function () {
-    return topo('Entradas de hoje', 'Quem está em dia passa sem parar na recepção') + '<ul class="linhas"><li>' + ic('certo') + '<div><b>Helena Couto</b><span>7h02, entrada liberada</span></div></li><li>' + ic('certo') + '<div><b>Tiago Moura</b><span>7h05, entrada liberada, 1ª de 2 aulas na semana</span></div></li><li>' + ic('porta') + '<div><b>Joana Brito</b><span>7h11, plano terminou, procurar a recepção</span></div>' + demo('Liberar com motivo', 'Entrada liberada pela recepção.', 'bt2') + '</li></ul><p class="nota">Dez dias sem entrar criam uma tarefa de contato.</p>';
+    return topo('Entradas de hoje', 'Quem está em dia passa sem parar na recepção') + '<ul class="linhas"><li>' + av('Joana Brito') + '<div><b>Joana Brito</b><span>7h11, plano terminou, procurar a recepção</span>' + st('recusado', 'Não liberada') + '</div>' + demo('Liberar com motivo', 'Entrada liberada pela recepção.', '') + '</li>' + [['Tiago Moura', '7h05, 1ª de 2 aulas na semana'], ['Helena Couto', '7h02']].map(function (x) { return '<li>' + av(x[0]) + '<div><b>' + x[0] + '</b><span>' + x[1] + '</span></div>' + st('liberado', 'Liberada') + '</li>'; }).join('') + '</ul><p class="nota">Dez dias sem entrar criam uma tarefa de contato.</p>';
   },
-  nota: function () { return topo('Notas fiscais', 'Emitidas depois do pagamento confirmado') + tabela(['Aluno', 'Valor', 'Andamento'], [['Helena Couto', R.dinheiro(DADOS.pacotes.hidro.preco.premium), ic2('certo', 'Emitida e enviada')], ['Alice Freire', R.dinheiro(DADOS.pacotes.musc.preco.plus), ic2('alerta', 'Rejeitada, falta o endereço')]]) + '<p class="nota">Regras a confirmar com o contador da academia.</p>'; },
+  nota: function () { return topo('Notas fiscais', 'Emitidas depois do pagamento confirmado') + tabela(['Aluno', 'Valor', 'Andamento'], [['Helena Couto', R.dinheiro(DADOS.pacotes.hidro.preco.premium), st('emitido', 'Emitida e enviada')], ['Alice Freire', R.dinheiro(DADOS.pacotes.musc.preco.plus), st('recusado', 'Rejeitada, falta o endereço')]]) + '<p class="nota">Regras a confirmar com o contador da academia.</p>'; },
   treino: function () { return topo('Ficha de treino de Tiago', 'Treino A. Revisão em 6 semanas.') + tabela(['Exercício', 'Séries', 'Repetições', 'Carga'], [['Supino reto', 3, 12, '20 kg'], ['Remada baixa', 3, 12, '30 kg'], ['Desenvolvimento', 3, 10, '12 kg']]) + '<p class="nota">O professor avalia, monta a ficha e recebe aviso antes de ela vencer.</p>'; },
-  area: function () { return topo('Olá, Helena', 'Área do aluno, no celular') + '<ul class="linhas"><li>' + ic('porta') + '<div><b>Entrar na academia</b><span>Mostrar o código da catraca</span></div></li><li>' + ic('papel') + '<div><b>Treino de hoje</b><span>Treino A, 3 exercícios</span></div></li><li>' + ic('dinheiro') + '<div><b>Pagamentos e notas</b><span>Tudo em dia</span></div></li><li>' + ic('renovar') + '<div><b>Meu plano</b><span>Hidroginástica, Premium</span></div></li></ul>'; },
-  parceiros: function () { return topo('Alunos de Wellhub e TotalPass', 'Entram sem matrícula nem parcelas próprias') + tabela(['Aluno', 'Parceiro', 'Entrada'], [['Ícaro Luz', 'Wellhub', ic2('certo', 'Validada às 6h40')], ['Paula Neri', 'TotalPass', ic2('certo', 'Validada às 7h15')]]) + '<p class="nota">A Medida Exata ainda não aceita, mas planeja aceitar. Depende da catraca.</p>'; }
+  area: function () { return topo(av('Helena Couto', 'av-g') + 'Olá, Helena', 'Área do aluno, no celular') + '<ul class="linhas"><li>' + ic('porta') + '<div><b>Entrar na academia</b><span>Mostrar o código da catraca</span></div></li><li>' + ic('papel') + '<div><b>Treino de hoje</b><span>Treino A, 3 exercícios</span></div></li><li>' + ic('dinheiro') + '<div><b>Pagamentos e notas</b><span>Nada a pagar</span></div>' + st('pago', 'Em dia') + '</li><li>' + ic('renovar') + '<div><b>Meu plano</b><span>Hidroginástica, Premium</span></div></li></ul>'; },
+  parceiros: function () { return topo('Alunos de Wellhub e TotalPass', 'Entram sem matrícula nem parcelas próprias') + tabela(['Aluno', 'Parceiro', 'Entrada'], [['Ícaro Luz', 'Wellhub', st('liberado', 'Validada às 6h40')], ['Paula Neri', 'TotalPass', st('liberado', 'Validada às 7h15')]]) + '<p class="nota">A Medida Exata ainda não aceita, mas planeja aceitar. Depende da catraca.</p>'; }
 };
-function ic2(i, t) { return '<span class="sit">' + ic(i) + t + '</span>'; }
 function demo(t, msg, tipo) { return bt(t, 'demo', msg, tipo); }
 function idadeTexto(S) { var i = R.idade(v(S, 'nasc', S.pessoa.nascimento) || S.pessoa.nascimento, S.hoje); return i < 0 || i > 110 ? 'Confira o ano' : i + ' anos' + (i < 18 ? ', precisa de responsável legal' : ''); }
 
 /* Moldura do sistema: menu preto e conteúdo */
 var MENU = [['hoje', 'casa', 'Hoje'], ['funil', 'conversa', 'Interessados'], ['agenda', 'agenda', 'Agenda'], ['alunos', 'pessoas', 'Alunos'], ['renovacoes', 'renovar', 'Renovação'], ['planos', 'etiqueta', 'Planos']];
-function desenhar(id, S) {
-  var T = FLUXO.telas[id], corpo = TELAS[id](S);
+var LARGAS = ['funil', 'agenda'], DUPLAS = ['proposta', 'contrato', 'pagamento', 'renovar', 'trancar', 'alunos', 'vencidas', 'planos'];
+/* a tela foi reaberta pelo navegador fora do momento dela: a história não anda sozinha */
+function foraDeHora(T, S) {
+  var ja = S.marco >= T.marco;
+  return topo(T.nome, ja ? 'Este passo já foi feito' : 'A história ainda não chegou aqui') + aviso(ja ? 'Nada foi desfeito. Continue de onde parou ou reveja este passo.' : 'Continue de onde parou ou avance até este passo.', 'relogio') + '<div class="acoes">' + bt('Continuar de onde parei', 'seguir') + bt(ja ? 'Rever este passo' : 'Avançar até este passo', 'rever', null, 'bt2') + '</div>';
+}
+function desenhar(id, S, fora) {
+  var T = FLUXO.telas[id], corpo = fora ? foraDeHora(T, S) : TELAS[id](S);
   if (id === 'entrar') return '<div class="app app-solta">' + corpo + '</div>';
-  var q = DADOS.equipe[T.quem], extra = T.menu ? '' : '<span class="item" aria-current="page">' + ic(T.icone || 'lista') + '<span>' + T.curto + '</span></span>';
+  var quem = quemUsa(id, S), q = DADOS.equipe[quem], itens = quem === 'renata' ? MENU.concat([['painel', 'grafico', 'Painel', 'Fase 2']]) : MENU, extra = T.menu ? '' : '<span class="item" aria-current="page">' + ic(T.icone || 'lista') + '<span>' + T.curto + '</span></span>';
   if (id === 'area') return '<div class="app app-solta area"><main>' + corpo + '</main></div>';
-  return '<div class="app"><nav class="menu" aria-label="Menu do sistema"><img src="img/logo-fundo-escuro.png" alt="Medida Exata Academia" width="120" height="120">' +
-    '<div class="itens' + (extra ? ' com-extra' : '') + '">' + MENU.map(function (m) { return '<button type="button" class="item" data-acao="menu" data-arg="' + m[0] + '"' + (T.menu === m[0] ? ' aria-current="page"' : '') + '>' + ic(m[1]) + '<span>' + m[2] + '</span></button>'; }).join('') + extra + '</div>' +
-    '<p class="usuario"><b>' + q.nome + '</b> ' + q.papel + '</p></nav><main>' + corpo + '</main></div>';
+  return '<div class="app"><nav class="menu" aria-label="Menu do sistema"><span class="selo balanca" style="--f:-1s;--r:6s"><img src="img/logo-fundo-escuro.png" alt="Medida Exata Academia" width="104" height="104"></span>' +
+    '<div class="itens' + (extra ? ' com-extra' : '') + '">' + itens.map(function (m) { return '<button type="button" class="item" data-acao="menu" data-arg="' + m[0] + '"' + (T.menu === m[0] ? ' aria-current="page"' : '') + '>' + ic(m[1]) + '<span>' + m[2] + (m[3] ? '<small>' + m[3] + '</small>' : '') + '</span></button>'; }).join('') + extra + '</div>' +
+    '<div class="usuario"><p><b>' + q.nome + '</b> ' + q.papel + '</p>' + (quem === S.quem ? '<button type="button" class="troca" data-acao="verComo" data-arg="' + (quem === 'renata' ? 'bruna' : 'renata') + '">' + (quem === 'renata' ? 'Voltar para Bruna' : 'Ver como gestora') + '</button>' : '') + '</div></nav><main class="' + (LARGAS.indexOf(id) >= 0 ? 'larga' : DUPLAS.indexOf(id) >= 0 ? 'media' : '') + '">' + corpo + '</main></div>';
 }

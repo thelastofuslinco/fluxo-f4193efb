@@ -1,6 +1,6 @@
 /* Canvas: desenho, arrastar, zoom e foco. */
 var Canvas = (function () {
-  var M = FLUXO.med, vp, mundo, cam = { x: 0, y: 0, z: .5 }, MIN = .14, MAX = 1.6, calmo = matchMedia('(prefers-reduced-motion: reduce)'), anim = 0, arrastou = false;
+  var M = FLUXO.med, vp, mundo, cam = { x: 0, y: 0, z: .5 }, MIN = .14, MAX = 1.6, anim = 0, arrastou = false;
   var LIM = { x0: -640, y0: -240, x1: 8.25 * M.X + M.W + 70, y1: 5 * M.Y + M.H + 130 };
 
   function caminho(p, r) {
@@ -49,7 +49,7 @@ var Canvas = (function () {
       var t = FLUXO.telas[k];
       h += '<a class="no" id="no-' + k + '" href="#tela/' + k + '" draggable="false" style="' + cx(t.c * M.X, t.l * M.Y, M.W, M.H) + '"><span class="no-nome">' + t.nome + '</span><span class="mini" inert aria-hidden="true"><span class="mini-dentro" data-mini="' + k + '"></span></span></a>';
     });
-    h += '<div class="legenda" style="' + cx(5 * M.X, M.Y, M.W) + '"><h2>Como ler</h2><ul><li><i class="lg-fita"></i>Fita: o caminho principal, com o dia da história</li><li><i class="lg-linha"></i>Linha cheia: outro caminho da fase 1</li><li><i class="lg-ponto"></i>Linha tracejada: fica para depois</li></ul><p>O texto em cada seta é o evento que leva à próxima tela. Toque em uma tela para abrir.</p></div>';
+    h += '<div class="legenda" style="' + cx(5 * M.X, M.Y, M.W) + '"><h2>Como ler</h2><ul><li><i class="lg-fita"></i>Fita: o caminho principal, com o dia da história</li><li><i class="lg-linha"></i>Linha cheia: outro caminho da fase 1</li><li><i class="lg-ponto"></i>Linha tracejada: fica para depois</li></ul><p>O texto em cada seta é o evento que leva à próxima tela. Toque em uma tela para abrir.</p>' + legendaStatus() + '</div>';
     mundo.innerHTML = h; eventos(); atualizar();
   }
 
@@ -77,7 +77,7 @@ var Canvas = (function () {
   }
   function mover(x, y, z, suave) {
     cancelAnimationFrame(anim);
-    if (!suave || calmo.matches) { cam = { x: x, y: y, z: z }; aplicar(); return; }
+    if (!suave || !cam.pronto || Mov.calmo()) { cam = { x: x, y: y, z: z }; aplicar(); return; }
     var de = { x: cam.x, y: cam.y, z: cam.z }, t0 = performance.now(), w = vp.clientWidth / 2, h = vp.clientHeight / 2;
     var c0 = [(w - de.x) / de.z, (h - de.y) / de.z], c1 = [(w - x) / z, (h - y) / z];
     (function passo(t) {
