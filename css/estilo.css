@@ -426,3 +426,5 @@ dialog { transform-origin: 0 0; } .destinos { display: grid; grid-template-colum
   dialog .pr-tab:not(.pr-total) tr:has(.pr-mes) { display: flex; flex-direction: column; } dialog .pr-tab .pr-mes { order: -1; margin: 2px 0 14px; }
   #abrePrecos { font-weight: 700; } #abreLista { display: none; }
 }
+.pr-lim { display: block; margin-top: 12px; }
+.pr-caixa { padding: 26px 44px 28px; font-size: 24px; line-height: 1.28; } .pr-caixa .pr-tab :is(th, td) { padding-top: 6px; padding-bottom: 6px; } .pr-caixa .pr-valores p { padding: 12px 30px 16px; } .pr-caixa .pr-valores { margin-bottom: 12px; } .pr-caixa .pr-valores b { font-size: 104px; } .pr-caixa h3 { margin: 10px 0 4px; } .pr-caixa .pr-fora li { padding: 4px 0; }
